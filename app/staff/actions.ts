@@ -2,6 +2,7 @@
 
 import { createClient } from '@/utils/supabase-server';
 import { redirect } from 'next/navigation';
+import { checkLoginBruteForce, recordLoginAttempt } from '@/lib/security/brute-force-guard';
 
 export async function loginStaffAction(formData: FormData): Promise<{ success: boolean; role?: string; error?: string }> {
   try {
@@ -14,14 +15,40 @@ export async function loginStaffAction(formData: FormData): Promise<{ success: b
 
     const supabase = await createClient();
 
+    const guard = await checkLoginBruteForce(supabase, email);
+    if (guard.blocked) {
+      return { success: false, error: guard.message || 'Too many failed attempts. Please try again later.' };
+    }
+
     const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
     if (authError || !authData?.user) {
-      return { success: false, error: authError?.message || 'Invalid login credentials.' };
+      const audit = await recordLoginAttempt(supabase, {
+        ip: guard.ip,
+        email,
+        portal: 'STAFF_PORTAL',
+        success: false,
+        reason: authError?.message || 'Invalid login credentials',
+      });
+      if (audit.blocked && audit.message) {
+        return { success: false, error: audit.message };
+      }
+      const warnSuffix =
+        typeof audit.remainingAttempts === 'number' && audit.remainingAttempts <= 2
+          ? ` (${audit.remainingAttempts} attempt${audit.remainingAttempts === 1 ? '' : 's'} left before 15-min security lockout)`
+          : '';
+      return { success: false, error: (authError?.message || 'Invalid login credentials.') + warnSuffix };
     }
+
+    await recordLoginAttempt(supabase, {
+      ip: guard.ip,
+      email,
+      portal: 'STAFF_PORTAL',
+      success: true,
+    });
 
     const { data: profile } = await supabase
       .from('profiles')

@@ -1,8 +1,9 @@
-﻿'use client';
+'use client';
 
 import { FormEvent, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { loginWorkshopUserAction } from './actions';
 
 function LoginForm() {
   const router = useRouter();
@@ -107,22 +108,13 @@ function LoginForm() {
         await routeUserByRole(supabase, data.user.id);
       }
     } else {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (signInError) {
-        setError(signInError.message);
+      const res = await loginWorkshopUserAction(email, password);
+      if (!res.success) {
+        setError(res.error || 'Invalid login credentials.');
         setLoading(false);
         return;
       }
-
-      if (data?.user) {
-        await routeUserByRole(supabase, data.user.id);
-      } else {
-        setLoading(false);
-      }
+      window.location.href = explicitNext || res.redirectTo || '/admin';
     }
   }
 
