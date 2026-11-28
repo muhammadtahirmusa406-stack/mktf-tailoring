@@ -35,6 +35,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
   const isFabric = vendor.partner_type === 'fabric_dealer';
   const categories = isFabric ? FABRIC_CATEGORIES : DESIGN_CATEGORIES;
 
+  const [selectedCount, setSelectedCount] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -55,9 +56,16 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
     }
 
     form.reset();
+    setSelectedCount(0);
+    const codes = res.itemCodes || [];
+    const rangeLabel =
+      codes.length > 1
+        ? `${codes[0]} – ${codes[codes.length - 1]}`
+        : codes[0] || '';
+
     setMessage({
       type: 'ok',
-      text: `Published to MKTF Catalogue with auto-code ${res.itemCode}!`,
+      text: `Published ${res.uploadedCount || 1} photo${(res.uploadedCount || 1) === 1 ? '' : 's'} to MKTF Catalogue (${rangeLabel})!`,
     });
     window.location.reload();
   }
@@ -127,13 +135,14 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Upload Form */}
+            {/* Bulk / Single Upload Form */}
             <div className="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-6 h-fit">
               <h2 className="text-lg font-black mb-1">
-                {isFabric ? 'Upload New Fabric' : 'Upload New Design'}
+                {isFabric ? 'Bulk / Single Fabric Uploader' : 'Bulk / Single Design Uploader'}
               </h2>
               <p className="text-xs text-slate-400 mb-5">
-                A unique <span className="font-mono text-amber-400">{isFabric ? 'FAB-XXXX' : 'DSN-XXXX'}</span> code is attached automatically for easy order identification.
+                Enter the full name once and select one or multiple photos. Each photo shows that name below it and automatically receives its own{' '}
+                <span className="font-mono text-amber-400">{isFabric ? 'FAB-XXXX' : 'DSN-XXXX'}</span> code.
               </p>
 
               {message && (
@@ -148,19 +157,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
               <form onSubmit={handleUpload} className="space-y-4">
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Product Photo</label>
-                  <input
-                    name="image"
-                    type="file"
-                    accept="image/*"
-                    required
-                    className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-bold"
-                  />
-                </div>
-
-                <div>
                   <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">
-                    {isFabric ? 'Fabric Name' : 'Design Title'}
+                    {isFabric ? 'Full Fabric Name (Applies to All Selected Photos)' : 'Full Design Name (Applies to All Selected Photos)'}
                   </label>
                   <input
                     name="title"
@@ -199,6 +197,26 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                 </div>
 
                 <div>
+                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">
+                    Select Photos (Multiple Allowed)
+                  </label>
+                  <input
+                    name="images"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    required
+                    onChange={(e) => setSelectedCount(e.target.files?.length || 0)}
+                    className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-bold"
+                  />
+                  {selectedCount > 0 && (
+                    <p className="text-[11px] text-amber-300 font-semibold mt-1.5">
+                      {selectedCount} photo{selectedCount === 1 ? '' : 's'} ready — each will get its own {isFabric ? 'FAB' : 'DSN'} code.
+                    </p>
+                  )}
+                </div>
+
+                <div>
                   <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Short Note (Optional)</label>
                   <textarea
                     name="description"
@@ -213,7 +231,11 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                   disabled={uploading}
                   className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition disabled:opacity-50"
                 >
-                  {uploading ? 'Uploading...' : 'Publish to Catalogue →'}
+                  {uploading
+                    ? `Uploading ${selectedCount || ''} Photo${selectedCount === 1 ? '' : 's'}...`
+                    : selectedCount > 1
+                    ? `Upload Batch of ${selectedCount} Photos →`
+                    : 'Publish to Catalogue →'}
                 </button>
               </form>
             </div>
@@ -226,7 +248,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
               {initialItems.length === 0 ? (
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm">
-                  No items uploaded yet. Use the form to publish your first {isFabric ? 'fabric' : 'design'}.
+                  No items uploaded yet. Use the uploader to publish your first {isFabric ? 'fabric' : 'design'}.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

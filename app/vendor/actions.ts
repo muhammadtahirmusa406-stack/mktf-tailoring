@@ -42,7 +42,9 @@ export async function applyVendorPartnerAction(formData: FormData): Promise<{ su
   return { success: true };
 }
 
-export async function uploadMarketplaceItemAction(formData: FormData): Promise<{ success: boolean; itemCode?: string; error?: string }> {
+export async function uploadMarketplaceItemAction(
+  formData: FormData
+): Promise<{ success: boolean; uploadedCount?: number; itemCodes?: string[]; error?: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -62,53 +64,65 @@ export async function uploadMarketplaceItemAction(formData: FormData): Promise<{
   const category = (formData.get('category') as string)?.trim();
   const description = (formData.get('description') as string)?.trim() || '';
   const priceRaw = parseInt((formData.get('price_ngn') as string) || '0', 10);
-  const file = formData.get('image') as File | null;
+
+  const rawFiles = formData.getAll('images') as File[];
+  const files = rawFiles.filter((f) => f && typeof f === 'object' && f.size > 0);
 
   if (!title || !category || isNaN(priceRaw) || priceRaw < 500) {
-    return { success: false, error: 'Enter a valid title, category, and price (minimum ₦500).' };
+    return { success: false, error: 'Enter a valid full name, category, and price (minimum ₦500).' };
   }
-  if (!file || file.size === 0) {
-    return { success: false, error: 'Please upload a clear product photo.' };
-  }
-
-  const fileExt = file.name.split('.').pop() || 'jpg';
-  const filePath = `vendors/${vendor.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
-
-  const { data: uploadData, error: uploadError } = await supabase.storage
-    .from('catalog')
-    .upload(filePath, file, { upsert: true });
-
-  if (uploadError || !uploadData) {
-    return { success: false, error: `Image upload failed: ${uploadError?.message || 'Unknown error'}` };
+  if (files.length === 0) {
+    return { success: false, error: 'Please select at least one product photo.' };
   }
 
-  const { data: { publicUrl } } = supabase.storage.from('catalog').getPublicUrl(uploadData.path);
   const item_type = vendor.partner_type === 'fabric_dealer' ? 'fabric' : 'design';
+  const itemCodes: string[] = [];
 
-  const { data: inserted, error: insertError } = await supabase
-    .from('marketplace_items')
-    .insert({
-      vendor_id: vendor.id,
-      item_type,
-      item_code: '',
-      title,
-      category,
-      price_ngn: priceRaw,
-      unit_label: item_type === 'fabric' ? 'per yard' : 'per design',
-      image_url: publicUrl,
-      description,
-      is_available: true,
-    })
-    .select('item_code')
-    .single();
+  for (const file of files) {
+    const fileExt = file.name.split('.').pop() || 'jpg';
+    const filePath = `vendors/${vendor.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
 
-  if (insertError) {
-    return { success: false, error: insertError.message };
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from('catalog')
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError || !uploadData) {
+      return {
+        success: false,
+        error: `Image upload failed on ${file.name}: ${uploadError?.message || 'Unknown error'}`,
+      };
+    }
+
+    const { data: { publicUrl } } = supabase.storage.from('catalog').getPublicUrl(uploadData.path);
+
+    const { data: inserted, error: insertError } = await supabase
+      .from('marketplace_items')
+      .insert({
+        vendor_id: vendor.id,
+        item_type,
+        item_code: '',
+        title,
+        category,
+        price_ngn: priceRaw,
+        unit_label: item_type === 'fabric' ? 'per yard' : 'per design',
+        image_url: publicUrl,
+        description,
+        is_available: true,
+      })
+      .select('item_code')
+      .single();
+
+    if (insertError) {
+      return { success: false, error: insertError.message };
+    }
+    if (inserted?.item_code) {
+      itemCodes.push(inserted.item_code);
+    }
   }
 
   revalidatePath('/vendor/dashboard');
   revalidatePath('/catalogue');
-  return { success: true, itemCode: inserted?.item_code };
+  return { success: true, uploadedCount: itemCodes.length, itemCodes };
 }
 
 export async function toggleItemAvailabilityAction(itemId: string, nextState: boolean) {
