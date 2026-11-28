@@ -70,7 +70,7 @@ function LoginForm() {
     if (mode === 'signup') {
       const redirectDestination =
         typeof window !== 'undefined'
-          ? `${window.location.origin}/auth/callback?next=/partner/apply`
+          ? `${window.location.origin}/auth/callback?next=/partner/choose`
           : undefined;
 
       const { data, error: signUpError } = await supabase.auth.signUp({
@@ -200,7 +200,7 @@ function LoginForm() {
             className="text-xs text-amber-400/80 hover:text-amber-300 font-semibold"
           >
             {mode === 'signin'
-              ? "Don't have an account? Apply to become a child workshop"
+              ? "Don't have an account? Don't have an account? Apply as a Partner"
               : 'Already have an account? Sign In'}
           </button>
         </div>

@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { applyVendorPartnerAction } from '../actions';
 
-export default function VendorApplyPage() {
+function VendorApplyForm() {
   const router = useRouter();
-  const [partnerType, setPartnerType] = useState<'fabric_dealer' | 'design_creator'>('fabric_dealer');
+  const searchParams = useSearchParams();
+  const initialType = searchParams.get('type') === 'design_creator' ? 'design_creator' : 'fabric_dealer';
+
+  const [partnerType, setPartnerType] = useState<'fabric_dealer' | 'design_creator'>(initialType);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -112,12 +115,19 @@ export default function VendorApplyPage() {
         </form>
 
         <div className="mt-5 text-center text-xs text-slate-400">
-          Need to sign in first?{' '}
-          <Link href="/login?next=/vendor/apply" className="text-amber-400 font-bold hover:underline">
-            Sign in / Create Account
+          <Link href="/partner/choose" className="text-amber-400 font-bold hover:underline">
+            ← Change partner role
           </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function VendorApplyPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-sm">Loading application...</div>}>
+      <VendorApplyForm />
+    </Suspense>
   );
 }
