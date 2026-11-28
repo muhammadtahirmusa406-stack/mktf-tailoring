@@ -145,7 +145,7 @@ function LoginForm() {
             {mode === 'signup' && (
               <div>
                 <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Full Name</label>
-                <input
+                <input suppressHydrationWarning
                   type="text"
                   required
                   value={fullName}
@@ -158,7 +158,7 @@ function LoginForm() {
 
             <div>
               <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Email Address</label>
-              <input
+              <input suppressHydrationWarning
                 type="email"
                 required
                 value={email}
@@ -170,7 +170,7 @@ function LoginForm() {
 
             <div>
               <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Password</label>
-              <input
+              <input suppressHydrationWarning
                 type="password"
                 required
                 value={password}
