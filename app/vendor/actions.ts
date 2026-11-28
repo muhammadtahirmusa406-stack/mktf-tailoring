@@ -1,0 +1,138 @@
+'use server';
+
+import { createClient } from '@/lib/supabase/server';
+import { revalidatePath } from 'next/cache';
+
+export async function applyVendorPartnerAction(formData: FormData): Promise<{ success: boolean; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: 'Please sign in first to apply as a partner.' };
+  }
+
+  const business_name = (formData.get('business_name') as string)?.trim();
+  const partner_type = (formData.get('partner_type') as string)?.trim();
+  const phone = (formData.get('phone') as string)?.trim();
+  const location = (formData.get('location') as string)?.trim();
+
+  if (!business_name || !phone || !location || !['fabric_dealer', 'design_creator'].includes(partner_type)) {
+    return { success: false, error: 'All fields are required.' };
+  }
+
+  const { error } = await supabase.from('vendor_partners').insert({
+    owner_profile_id: user.id,
+    business_name,
+    partner_type,
+    phone,
+    location,
+    status: 'pending',
+  });
+
+  if (error) {
+    if (error.code === '23505') {
+      return { success: false, error: 'You already have a partner application on file.' };
+    }
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath('/vendor/apply');
+  revalidatePath('/vendor/dashboard');
+  revalidatePath('/admin/vendors');
+  return { success: true };
+}
+
+export async function uploadMarketplaceItemAction(formData: FormData): Promise<{ success: boolean; itemCode?: string; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: 'Not authenticated.' };
+
+  const { data: vendor } = await supabase
+    .from('vendor_partners')
+    .select('id, partner_type, status')
+    .eq('owner_profile_id', user.id)
+    .maybeSingle();
+
+  if (!vendor || vendor.status !== 'active') {
+    return { success: false, error: 'Your partner account must be approved by Master Admin before uploading.' };
+  }
+
+  const title = (formData.get('title') as string)?.trim();
+  const category = (formData.get('category') as string)?.trim();
+  const description = (formData.get('description') as string)?.trim() || '';
+  const priceRaw = parseInt((formData.get('price_ngn') as string) || '0', 10);
+  const file = formData.get('image') as File | null;
+
+  if (!title || !category || isNaN(priceRaw) || priceRaw < 500) {
+    return { success: false, error: 'Enter a valid title, category, and price (minimum ₦500).' };
+  }
+  if (!file || file.size === 0) {
+    return { success: false, error: 'Please upload a clear product photo.' };
+  }
+
+  const fileExt = file.name.split('.').pop() || 'jpg';
+  const filePath = `vendors/${vendor.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
+
+  const { data: uploadData, error: uploadError } = await supabase.storage
+    .from('catalog')
+    .upload(filePath, file, { upsert: true });
+
+  if (uploadError || !uploadData) {
+    return { success: false, error: `Image upload failed: ${uploadError?.message || 'Unknown error'}` };
+  }
+
+  const { data: { publicUrl } } = supabase.storage.from('catalog').getPublicUrl(uploadData.path);
+  const item_type = vendor.partner_type === 'fabric_dealer' ? 'fabric' : 'design';
+
+  const { data: inserted, error: insertError } = await supabase
+    .from('marketplace_items')
+    .insert({
+      vendor_id: vendor.id,
+      item_type,
+      item_code: '',
+      title,
+      category,
+      price_ngn: priceRaw,
+      unit_label: item_type === 'fabric' ? 'per yard' : 'per design',
+      image_url: publicUrl,
+      description,
+      is_available: true,
+    })
+    .select('item_code')
+    .single();
+
+  if (insertError) {
+    return { success: false, error: insertError.message };
+  }
+
+  revalidatePath('/vendor/dashboard');
+  revalidatePath('/catalogue');
+  return { success: true, itemCode: inserted?.item_code };
+}
+
+export async function toggleItemAvailabilityAction(itemId: string, nextState: boolean) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from('marketplace_items')
+    .update({ is_available: nextState })
+    .eq('id', itemId);
+
+  if (error) return { success: false, error: error.message };
+  revalidatePath('/vendor/dashboard');
+  revalidatePath('/catalogue');
+  return { success: true };
+}
+
+export async function deleteMarketplaceItemAction(itemId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from('marketplace_items')
+    .delete()
+    .eq('id', itemId);
+
+  if (error) return { success: false, error: error.message };
+  revalidatePath('/vendor/dashboard');
+  revalidatePath('/catalogue');
+  return { success: true };
+}

@@ -76,6 +76,16 @@ export async function loginWorkshopUserAction(
       };
     }
 
+        const { data: vendor } = await supabase
+      .from('vendor_partners')
+      .select('id')
+      .eq('owner_profile_id', data.user.id)
+      .maybeSingle();
+
+    if (vendor) {
+      return { success: true, redirectTo: '/vendor/dashboard' };
+    }
+
     return { success: true, redirectTo: '/staff/branch-floor' };
   } catch (err: any) {
     return { success: false, error: err.message || 'Authentication error.' };
