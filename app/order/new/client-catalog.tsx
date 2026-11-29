@@ -560,7 +560,7 @@ export default function OrderCatalogClient({
                 type="text"
                 value={fabricSearch}
                 onChange={(e) => setFabricSearch(e.target.value)}
-                placeholder="Search fabric, code (FAB-0001), or dealer..."
+                placeholder="Search fabric, code (FAB-0001), or dealer..." enterKeyHint="search" suppressHydrationWarning
                 style={{ padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.86rem', minWidth: '240px' }}
               />
               <button
