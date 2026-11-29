@@ -511,7 +511,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                       onClick={() => setActiveCategory(cat)}
                       className={`px-3 py-1 rounded-full text-xs font-bold transition ${
                         activeCategory === cat
-                          ? 'bg-amber-500 text-neutral-950'
+                          ? 'bg-[#ededed] text-[#121212]'
                           : 'bg-[#181818] border border-neutral-800/80 text-neutral-300 hover:border-neutral-600'
                       }`}
                     >
