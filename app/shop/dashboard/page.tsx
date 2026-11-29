@@ -26,6 +26,18 @@ export default async function ChildShopDashboardPage({
 
   const isAdmin = profile?.role === 'admin' || profile?.role === 'MASTER_ADMIN';
 
+  if (!isAdmin) {
+    const { data: vendorProfile } = await supabase
+      .from('vendor_partners')
+      .select('id')
+      .eq('owner_profile_id', user.id)
+      .maybeSingle();
+
+    if (vendorProfile) {
+      redirect('/vendor/dashboard');
+    }
+  }
+
   // Fetch all child shops
   const { data: shops = [] } = await supabase
     .from('child_shops')
