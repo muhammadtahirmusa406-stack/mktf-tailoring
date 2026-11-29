@@ -46,6 +46,9 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
   const [logoUrl, setLogoUrl] = useState<string | null>(vendor.logo_url || null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [selectedCount, setSelectedCount] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState<string>(categories[0] || '');
+  const [customCategory, setCustomCategory] = useState<string>('');
+  const isOtherCategory = selectedCategory === 'Other Fabric' || selectedCategory === 'Other Design';
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -172,6 +175,15 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
     const form = e.currentTarget;
     const formData = new FormData(form);
+    if (isOtherCategory) {
+      const cleanedCustom = customCategory.trim();
+      if (!cleanedCustom) {
+        setUploading(false);
+        setMessage({ type: 'err', text: `Please type the ${isFabric ? 'fabric' : 'design'} category name.` });
+        return;
+      }
+      formData.set('category', cleanedCustom);
+    }
     const res = await uploadMarketplaceItemAction(formData);
     setUploading(false);
 
@@ -182,6 +194,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
     form.reset();
     setSelectedCount(0);
+    setSelectedCategory(categories[0] || '');
+    setCustomCategory('');
     const codes = res.itemCodes || [];
     const rangeLabel =
       codes.length > 1
@@ -355,12 +369,35 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                   <select
                     name="category"
                     required
+                    value={selectedCategory}
+                    onChange={(e) => {
+                      setSelectedCategory(e.target.value);
+                      if (e.target.value !== 'Other Fabric' && e.target.value !== 'Other Design') {
+                        setCustomCategory('');
+                      }
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-400"
                   >
                     {categories.map((cat) => (
                       <option key={cat} value={cat}>{cat}</option>
                     ))}
                   </select>
+
+                  {isOtherCategory && (
+                    <div className="mt-2.5">
+                      <label className="block text-[10px] uppercase font-bold text-amber-400 mb-1">
+                        {isFabric ? 'Specify Fabric Category Name' : 'Specify Design Category Name'}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={customCategory}
+                        onChange={(e) => setCustomCategory(e.target.value)}
+                        placeholder={isFabric ? 'e.g. Brocade, Velvet, Kampala, Swiss Voile...' : 'e.g. Jalabiya, Safari Suit, Hausa Cap...'}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/60 text-white text-sm focus:outline-none focus:border-amber-400"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div>
