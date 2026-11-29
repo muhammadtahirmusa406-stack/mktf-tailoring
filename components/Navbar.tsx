@@ -220,7 +220,7 @@ export default function Navbar({ role }: { role?: string }) {
     { href: '/staff/branch-floor', label: 'Artisan Floor', icon: '🧵' },
   ];
 
-  if (pathname?.startsWith('/vendor')) return null;
+  if (pathname?.startsWith('/vendor') || pathname?.startsWith('/catalogue') || pathname?.startsWith('/partner/choose')) return null;
 
   return (
     <>

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import CustomerNavbar from '@/components/CustomerNavbar';
 import CatalogueClient from './catalogue-client';
 
 export default async function PublicCataloguePage() {
@@ -9,5 +10,10 @@ export default async function PublicCataloguePage() {
     .eq('is_hidden_by_admin', false)
     .order('created_at', { ascending: false });
 
-  return <CatalogueClient items={(items || []) as any} />;
+  return (
+    <>
+      <CustomerNavbar />
+      <CatalogueClient items={(items || []) as any} />
+    </>
+  );
 }
