@@ -82,6 +82,7 @@ export default function OrderCatalogClient({
   const [currentStep, setCurrentStep] = useState<0 | 1 | 2 | 3 | 4>(matchedFabric ? 1 : 0);
   const [selectedFabric, setSelectedFabric] = useState<any>(matchedFabric);
   const [fabricSearch, setFabricSearch] = useState('');
+  const [fabricCategory, setFabricCategory] = useState<string>('All');
 
   const [selectedStyle, setSelectedStyle] = useState<any>(null);
   const [selectedDesign, setSelectedDesign] = useState<any>(null);
@@ -541,89 +542,145 @@ export default function OrderCatalogClient({
       </div>
 
       {/* ==================== STEP 0: CHOOSE VENDOR FABRIC ==================== */}
-      {currentStep === 0 && (
-        <section style={{ padding: '24px', border: '1px solid #e2e8f0', borderRadius: '16px', background: '#ffffff', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
-            <div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                STEP 1 OF 5 • MKTF FABRIC MARKETPLACE
-              </span>
-              <h2 style={{ margin: '4px 0 0', fontSize: '1.3rem', fontWeight: 900, color: '#0f172a' }}>
-                Select a Fabric from Our Verified Dealers
-              </h2>
-              <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: '#64748b' }}>
-                Pick a material below to attach its code to your order, or continue if you are bringing your own fabric.
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <input
-                type="text"
-                value={fabricSearch}
-                onChange={(e) => setFabricSearch(e.target.value)}
-                placeholder="Search fabric, code (FAB-0001), or dealer..." enterKeyHint="search" suppressHydrationWarning
-                style={{ padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.86rem', minWidth: '240px' }}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedFabric(null);
-                  setCurrentStep(1);
-                }}
-                style={{
-                  padding: '11px 20px',
-                  borderRadius: '10px',
-                  border: '1px solid #f59e0b',
-                  background: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%)',
-                  color: '#0f172a',
-                  fontWeight: 900,
-                  fontSize: '0.88rem',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 16px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55)',
-                  letterSpacing: '0.01em',
-                }}
-              >
-                ✨ I&apos;ll Bring My Own Fabric →
-              </button>
-            </div>
-          </div>
+      {currentStep === 0 && (() => {
+        const categoryCounts: Record<string, number> = {};
+        vendorFabrics.forEach((f: any) => {
+          const cat = (f.category || 'Other Fabric').trim();
+          categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+        });
+        const fabricCategories = ['All', ...Object.keys(categoryCounts).sort((a, b) => a.localeCompare(b))];
 
-          {vendorFabrics.length === 0 ? (
-            <div style={{ padding: '36px 20px', textAlign: 'center', border: '1px dashed #cbd5e1', borderRadius: '12px', color: '#64748b' }}>
-              <p style={{ margin: '0 0 14px', fontSize: '0.92rem' }}>No vendor fabrics are listed yet. You can proceed straight to selecting your sewing style and design.</p>
-              <button
-                type="button"
-                onClick={() => setCurrentStep(1)}
-                style={{ padding: '11px 22px', borderRadius: '10px', border: 'none', background: '#0f172a', color: '#ffffff', fontWeight: 800, cursor: 'pointer' }}
-              >
-                Continue to Style &amp; Design →
-              </button>
+        const filteredFabrics = vendorFabrics
+          .filter((f: any) => {
+            const cat = (f.category || 'Other Fabric').trim();
+            if (fabricCategory !== 'All' && cat !== fabricCategory) return false;
+            const q = fabricSearch.trim().toLowerCase();
+            if (!q) return true;
+            return (
+              (f.title || '').toLowerCase().includes(q) ||
+              (f.item_code || '').toLowerCase().includes(q) ||
+              cat.toLowerCase().includes(q) ||
+              (f.vendor_partners?.business_name || '').toLowerCase().includes(q)
+            );
+          })
+          .sort((a: any, b: any) => {
+            const catCmp = (a.category || '').localeCompare(b.category || '');
+            if (catCmp !== 0) return catCmp;
+            return (a.item_code || '').localeCompare(b.item_code || '');
+          });
+
+        // Auto-compact sizing when there are many fabrics for effortless scrolling
+        const isDense = filteredFabrics.length > 20;
+        const isCompact = filteredFabrics.length > 8 && !isDense;
+        const gridMinWidth = isDense ? '155px' : isCompact ? '185px' : '230px';
+        const imgHeight = isDense ? '125px' : isCompact ? '150px' : '190px';
+        const cardPadding = isDense ? '9px' : isCompact ? '11px' : '14px';
+
+        return (
+          <section style={{ padding: '24px', border: '1px solid #e2e8f0', borderRadius: '16px', background: '#ffffff', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+              <div>
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  STEP 1 OF 5 • MKTF FABRIC MARKETPLACE
+                </span>
+                <h2 style={{ margin: '4px 0 0', fontSize: '1.3rem', fontWeight: 900, color: '#0f172a' }}>
+                  Select a Fabric from Our Verified Dealers
+                </h2>
+                <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: '#64748b' }}>
+                  Pick a material below to attach its unique code to your order, or continue if you are bringing your own fabric.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  value={fabricSearch}
+                  onChange={(e) => setFabricSearch(e.target.value)}
+                  placeholder="Search fabric, code (FAB-0001), or dealer..."
+                  enterKeyHint="search"
+                  suppressHydrationWarning
+                  style={{ padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.86rem', minWidth: '240px' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedFabric(null);
+                    setCurrentStep(1);
+                  }}
+                  style={{
+                    padding: '10px 18px',
+                    borderRadius: '10px',
+                    border: '1px solid #0f172a',
+                    background: '#0f172a',
+                    color: '#ffffff',
+                    fontWeight: 700,
+                    fontSize: '0.85rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  I&apos;ll Bring My Own Fabric →
+                </button>
+              </div>
             </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '16px' }}>
-              {vendorFabrics
-                .filter((f: any) => {
-                  const q = fabricSearch.trim().toLowerCase();
-                  if (!q) return true;
+
+            {/* Category Filter Pills */}
+            {fabricCategories.length > 2 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '18px', paddingBottom: '12px', borderBottom: '1px solid #f1f5f9' }}>
+                {fabricCategories.map((cat) => {
+                  const active = fabricCategory === cat;
+                  const count = cat === 'All' ? vendorFabrics.length : categoryCounts[cat] || 0;
                   return (
-                    (f.title || '').toLowerCase().includes(q) ||
-                    (f.item_code || '').toLowerCase().includes(q) ||
-                    (f.category || '').toLowerCase().includes(q) ||
-                    (f.vendor_partners?.business_name || '').toLowerCase().includes(q)
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setFabricCategory(cat)}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '9999px',
+                        border: active ? '1px solid #0f172a' : '1px solid #cbd5e1',
+                        background: active ? '#0f172a' : '#f8fafc',
+                        color: active ? '#ffffff' : '#334155',
+                        fontWeight: 700,
+                        fontSize: '0.78rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {cat} ({count})
+                    </button>
                   );
-                })
-                .map((fab: any) => {
+                })}
+              </div>
+            )}
+
+            {vendorFabrics.length === 0 ? (
+              <div style={{ padding: '36px 20px', textAlign: 'center', border: '1px dashed #cbd5e1', borderRadius: '12px', color: '#64748b' }}>
+                <p style={{ margin: '0 0 14px', fontSize: '0.92rem' }}>No vendor fabrics are listed yet. You can proceed straight to selecting your sewing style and design.</p>
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(1)}
+                  style={{ padding: '11px 22px', borderRadius: '10px', border: 'none', background: '#0f172a', color: '#ffffff', fontWeight: 800, cursor: 'pointer' }}
+                >
+                  Continue to Style &amp; Design →
+                </button>
+              </div>
+            ) : filteredFabrics.length === 0 ? (
+              <div style={{ padding: '28px 20px', textAlign: 'center', border: '1px dashed #cbd5e1', borderRadius: '12px', color: '#64748b', fontSize: '0.9rem' }}>
+                No fabrics match your search or category filter.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`, gap: isDense ? '10px' : '14px' }}>
+                {filteredFabrics.map((fab: any) => {
                   const isPicked = selectedFabric?.id === fab.id;
                   return (
                     <div
                       key={fab.id}
                       style={{
-                        border: isPicked ? '2px solid #d97706' : '1px solid #e2e8f0',
-                        borderRadius: '14px',
+                        border: isPicked ? '2px solid #0f172a' : '1px solid #e2e8f0',
+                        borderRadius: '12px',
                         overflow: 'hidden',
                         background: '#ffffff',
                         display: 'flex',
                         flexDirection: 'column',
-                        boxShadow: isPicked ? '0 6px 18px rgba(217,119,6,0.16)' : '0 2px 6px rgba(0,0,0,0.03)',
+                        boxShadow: isPicked ? '0 6px 16px rgba(15,23,42,0.14)' : '0 1px 4px rgba(0,0,0,0.03)',
                       }}
                     >
                       <div
@@ -647,32 +704,34 @@ export default function OrderCatalogClient({
                             });
                           }
                         }}
-                        style={{ position: 'relative', height: '190px', background: '#0f172a', cursor: 'zoom-in' }}
+                        style={{ position: 'relative', height: imgHeight, background: '#0f172a', cursor: 'zoom-in' }}
                       >
-                        <img src={fab.image_url} alt={fab.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        <span style={{ position: 'absolute', top: '10px', left: '10px', padding: '4px 8px', borderRadius: '6px', background: 'rgba(15,23,42,0.9)', color: '#fcd34d', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 800 }}>
+                        <img src={fab.image_url} alt={fab.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <span style={{ position: 'absolute', top: '8px', left: '8px', padding: '3px 7px', borderRadius: '6px', background: 'rgba(15,23,42,0.9)', color: '#fcd34d', fontFamily: 'monospace', fontSize: isDense ? '0.68rem' : '0.74rem', fontWeight: 800 }}>
                           {fab.item_code}
                         </span>
-                        <span style={{ position: 'absolute', top: '10px', right: '10px', padding: '4px 8px', borderRadius: '6px', background: 'rgba(15,23,42,0.85)', color: '#ffffff', fontSize: '0.7rem', fontWeight: 700, border: '1px solid rgba(255,255,255,0.2)' }}>
-                          🔍 Full View
+                        <span style={{ position: 'absolute', top: '8px', right: '8px', padding: '3px 6px', borderRadius: '6px', background: 'rgba(15,23,42,0.82)', color: '#ffffff', fontSize: '0.66rem', fontWeight: 700, border: '1px solid rgba(255,255,255,0.2)' }}>
+                          🔍
                         </span>
                       </div>
-                      <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
-                        <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase' }}>{fab.category}</div>
-                        <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.96rem' }}>{fab.title}</div>
-                        <div style={{ fontSize: '1rem', fontWeight: 900, color: '#059669' }}>
+                      <div style={{ padding: cardPadding, display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
+                        <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>{fab.category}</div>
+                        <div style={{ fontWeight: 800, color: '#0f172a', fontSize: isDense ? '0.82rem' : '0.92rem', lineHeight: 1.25 }}>{fab.title}</div>
+                        <div style={{ fontSize: isDense ? '0.86rem' : '0.96rem', fontWeight: 900, color: '#059669' }}>
                           ₦{Number(fab.price_ngn || 0).toLocaleString()}{' '}
-                          <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#64748b' }}>/ {(fab.unit_label || 'yard').replace('per ', '')}</span>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 500, color: '#64748b' }}>/ {(fab.unit_label || 'yard').replace('per ', '')}</span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', color: '#475569', marginTop: '2px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.72rem', color: '#475569', marginTop: '2px' }}>
                           {fab.vendor_partners?.logo_url && (
                             <img
                               src={fab.vendor_partners.logo_url}
                               alt={fab.vendor_partners.business_name}
-                              style={{ width: '20px', height: '20px', borderRadius: '9999px', objectFit: 'cover', border: '1px solid #cbd5e1' }}
+                              style={{ width: '18px', height: '18px', borderRadius: '9999px', objectFit: 'cover', border: '1px solid #cbd5e1', flexShrink: 0 }}
                             />
                           )}
-                          <span style={{ fontWeight: 600 }}>{fab.vendor_partners?.business_name || 'MKTF Partner'}</span>
+                          <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {fab.vendor_partners?.business_name || 'MKTF Partner'}
+                          </span>
                         </div>
                         <button
                           type="button"
@@ -687,27 +746,27 @@ export default function OrderCatalogClient({
                           }}
                           style={{
                             marginTop: 'auto',
-                            padding: '10px',
-                            borderRadius: '10px',
+                            padding: isDense ? '7px' : '9px',
+                            borderRadius: '8px',
                             border: 'none',
                             background: '#0f172a',
                             color: '#ffffff',
                             fontWeight: 800,
-                            fontSize: '0.84rem',
+                            fontSize: isDense ? '0.74rem' : '0.82rem',
                             cursor: 'pointer',
                           }}
                         >
-                          Select Fabric &amp; Continue →
+                          Select &amp; Continue →
                         </button>
                       </div>
                     </div>
                   );
                 })}
-            </div>
-          )}
-        </section>
-      )}
-
+              </div>
+            )}
+          </section>
+        );
+      })()}
       {/* Selected Fabric Banner on Step 1+ */}
       {currentStep >= 1 && (
         <div style={{ marginBottom: '18px', padding: '12px 16px', borderRadius: '12px', background: '#fffbeb', border: '1px solid #fde68a', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
