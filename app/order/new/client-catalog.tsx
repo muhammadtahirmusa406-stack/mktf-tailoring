@@ -570,17 +570,19 @@ export default function OrderCatalogClient({
                   setCurrentStep(1);
                 }}
                 style={{
-                  padding: '10px 16px',
+                  padding: '11px 20px',
                   borderRadius: '10px',
-                  border: '1px solid #cbd5e1',
-                  background: '#f8fafc',
+                  border: '1px solid #f59e0b',
+                  background: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%)',
                   color: '#0f172a',
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
+                  fontWeight: 900,
+                  fontSize: '0.88rem',
                   cursor: 'pointer',
+                  boxShadow: '0 4px 16px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55)',
+                  letterSpacing: '0.01em',
                 }}
               >
-                I&apos;ll Bring My Own Fabric →
+                ✨ I&apos;ll Bring My Own Fabric →
               </button>
             </div>
           </div>
@@ -624,10 +626,35 @@ export default function OrderCatalogClient({
                         boxShadow: isPicked ? '0 6px 18px rgba(217,119,6,0.16)' : '0 2px 6px rgba(0,0,0,0.03)',
                       }}
                     >
-                      <div style={{ position: 'relative', height: '190px', background: '#0f172a' }}>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        title="Click for full screen view"
+                        onClick={() =>
+                          setPreviewItem({
+                            url: fab.image_url,
+                            title: `${fab.title} (${fab.item_code})`,
+                            price: Number(fab.price_ngn || 0),
+                          })
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setPreviewItem({
+                              url: fab.image_url,
+                              title: `${fab.title} (${fab.item_code})`,
+                              price: Number(fab.price_ngn || 0),
+                            });
+                          }
+                        }}
+                        style={{ position: 'relative', height: '190px', background: '#0f172a', cursor: 'zoom-in' }}
+                      >
                         <img src={fab.image_url} alt={fab.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         <span style={{ position: 'absolute', top: '10px', left: '10px', padding: '4px 8px', borderRadius: '6px', background: 'rgba(15,23,42,0.9)', color: '#fcd34d', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 800 }}>
                           {fab.item_code}
+                        </span>
+                        <span style={{ position: 'absolute', top: '10px', right: '10px', padding: '4px 8px', borderRadius: '6px', background: 'rgba(15,23,42,0.85)', color: '#ffffff', fontSize: '0.7rem', fontWeight: 700, border: '1px solid rgba(255,255,255,0.2)' }}>
+                          🔍 Full View
                         </span>
                       </div>
                       <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
