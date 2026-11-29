@@ -225,24 +225,24 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-24">
+    <div className="min-h-screen bg-[#121212] text-white pb-24">
       {/* Clean Vendor-Only Top Navbar */}
-      <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-slate-800">
+      <header className="sticky top-0 z-40 bg-[#121212]/95 backdrop-blur border-b border-neutral-800/80">
         <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt={vendor.business_name}
-                className="w-9 h-9 rounded-xl object-cover border border-amber-400/40 bg-slate-900 shrink-0"
+                className="w-9 h-9 rounded-xl object-cover border border-amber-400/40 bg-[#181818] shrink-0"
               />
             ) : (
-              <div className="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-amber-500 text-neutral-950 font-semibold tracking-tight text-xs flex items-center justify-center shrink-0">
                 {initials || 'MK'}
               </div>
             )}
             <div className="truncate">
-              <div className="text-sm font-black text-white truncate">{vendor.business_name}</div>
+              <div className="text-sm font-semibold tracking-tight text-white truncate">{vendor.business_name}</div>
               <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
                 MKTF {isFabric ? 'Fabric Dealer' : 'Design Creator'} Portal
               </div>
@@ -252,7 +252,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/catalogue"
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition"
+              className="px-3.5 py-2 rounded-xl bg-[#222222] hover:bg-[#2c2c2c] text-xs font-bold text-white transition"
             >
               Public Catalogue →
             </Link>
@@ -268,16 +268,16 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
       <div className="max-w-6xl mx-auto p-4 md:p-8 space-y-8">
         {/* Brand Identity & Logo Card */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 bg-[#181818] border border-neutral-800/80 rounded-2xl p-6">
           <div className="flex items-center gap-4">
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt={vendor.business_name}
-                className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-400/50 bg-slate-950 shadow-lg shrink-0"
+                className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-400/50 bg-[#121212] shadow-lg shrink-0"
               />
             ) : (
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 font-black text-xl flex items-center justify-center shadow-lg shrink-0">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-neutral-950 font-semibold tracking-tight text-xl flex items-center justify-center shadow-lg shrink-0">
                 {initials || 'MK'}
               </div>
             )}
@@ -294,8 +294,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                   {vendor.status}
                 </span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black">{vendor.business_name}</h1>
-              <p className="text-xs text-slate-400">{vendor.location}</p>
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">{vendor.business_name}</h1>
+              <p className="text-xs text-neutral-400">{vendor.location}</p>
             </div>
           </div>
 
@@ -323,7 +323,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
             <h2 className="text-lg font-bold text-amber-300">
               {vendor.status === 'pending' ? 'Application Pending Approval' : 'Account Suspended'}
             </h2>
-            <p className="text-sm text-slate-300 max-w-xl mx-auto">
+            <p className="text-sm text-neutral-300 max-w-xl mx-auto">
               {vendor.status === 'pending'
                 ? 'Master Admin is reviewing your partner profile. Once approved, you can upload your products and they will appear live in the MKTF Catalogue with automatic identification codes.'
                 : 'Your partner account is currently suspended. Please contact MKTF Master HQ for assistance.'}
@@ -332,11 +332,11 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Bulk / Single Upload Form */}
-            <div className="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-6 h-fit">
-              <h2 className="text-lg font-black mb-1">
+            <div className="lg:col-span-1 bg-[#181818] border border-neutral-800/80 rounded-2xl p-6 h-fit">
+              <h2 className="text-lg font-semibold tracking-tight mb-1">
                 {isFabric ? 'Bulk / Single Fabric Uploader' : 'Bulk / Single Design Uploader'}
               </h2>
-              <p className="text-xs text-slate-400 mb-5">
+              <p className="text-xs text-neutral-400 mb-5">
                 Enter the full name once and select one or multiple photos. Each photo shows that name below it and automatically receives its own{' '}
                 <span className="font-mono text-amber-400">{isFabric ? 'FAB-XXXX' : 'DSN-XXXX'}</span> code.
               </p>
@@ -353,19 +353,19 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
               <form onSubmit={handleUpload} className="space-y-4">
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">
+                  <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
                     {isFabric ? 'Full Fabric Name (Applies to All Selected Photos)' : 'Full Design Name (Applies to All Selected Photos)'}
                   </label>
                   <input
                     name="title"
                     required
                     placeholder={isFabric ? 'e.g. Super 180s Italian Cashmere' : 'e.g. Royal Zaria Kaftan Cut'}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-sm focus:outline-none focus:border-amber-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Category</label>
+                  <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">Category</label>
                   <select
                     name="category"
                     required
@@ -376,7 +376,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                         setCustomCategory('');
                       }
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-sm focus:outline-none focus:border-amber-400"
                   >
                     {categories.map((cat) => (
                       <option key={cat} value={cat}>{cat}</option>
@@ -394,14 +394,14 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                         value={customCategory}
                         onChange={(e) => setCustomCategory(e.target.value)}
                         placeholder={isFabric ? 'e.g. Brocade, Velvet, Kampala, Swiss Voile...' : 'e.g. Jalabiya, Safari Suit, Hausa Cap...'}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/60 text-white text-sm focus:outline-none focus:border-amber-400"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-amber-500/60 text-white text-sm focus:outline-none focus:border-amber-400"
                       />
                     </div>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">
+                  <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
                     {isFabric ? 'Price per Yard (₦)' : 'Design Price (₦)'}
                   </label>
                   <input
@@ -411,12 +411,12 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                     step="500"
                     required
                     placeholder="e.g. 4500"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-sm focus:outline-none focus:border-amber-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">
+                  <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
                     Select Photos (Multiple Allowed)
                   </label>
                   <input
@@ -426,7 +426,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                     multiple
                     required
                     onChange={(e) => setSelectedCount(e.target.files?.length || 0)}
-                    className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-bold"
+                    className="w-full text-xs text-neutral-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-neutral-950 file:font-bold"
                   />
                   {selectedCount > 0 && (
                     <p className="text-[11px] text-amber-300 font-semibold mt-1.5">
@@ -436,19 +436,19 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Short Note (Optional)</label>
+                  <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">Short Note (Optional)</label>
                   <textarea
                     name="description"
                     rows={2}
                     placeholder="Quality notes, texture, or recommended yards..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-sm focus:outline-none focus:border-amber-400"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition disabled:opacity-50"
+                  className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-semibold tracking-tight text-sm transition disabled:opacity-50"
                 >
                   {uploading
                     ? `Uploading ${selectedCount || ''} Photo${selectedCount === 1 ? '' : 's'}...`
@@ -463,8 +463,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
             <div className="lg:col-span-2 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-black">Your Catalogue Items ({visibleItems.length})</h2>
-                  <p className="text-[11px] text-slate-400">
+                  <h2 className="text-lg font-semibold tracking-tight">Your Catalogue Items ({visibleItems.length})</h2>
+                  <p className="text-[11px] text-neutral-400">
                     Tip: Long-press on phone or click &ldquo;Select Multiple&rdquo; on PC to bulk mark sold out or delete.
                   </p>
                 </div>
@@ -476,14 +476,14 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                         <button
                           type="button"
                           onClick={handleSelectAllVisible}
-                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 transition"
+                          className="px-3 py-1.5 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] text-xs font-bold text-amber-300 transition"
                         >
                           {allVisibleSelected ? 'Deselect All' : `Select All (${visibleItems.length})`}
                         </button>
                         <button
                           type="button"
                           onClick={clearSelection}
-                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition"
+                          className="px-3 py-1.5 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] text-xs font-bold text-neutral-300 transition"
                         >
                           Cancel
                         </button>
@@ -492,7 +492,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                       <button
                         type="button"
                         onClick={() => setSelectionMode(true)}
-                        className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition"
+                        className="px-3.5 py-1.5 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] border border-neutral-700/80 text-xs font-bold text-white transition"
                       >
                         ☑ Select Multiple
                       </button>
@@ -511,8 +511,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                       onClick={() => setActiveCategory(cat)}
                       className={`px-3 py-1 rounded-full text-xs font-bold transition ${
                         activeCategory === cat
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'bg-slate-900 border border-slate-800 text-slate-300 hover:border-slate-600'
+                          ? 'bg-amber-500 text-neutral-950'
+                          : 'bg-[#181818] border border-neutral-800/80 text-neutral-300 hover:border-neutral-600'
                       }`}
                     >
                       {cat}
@@ -522,7 +522,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
               )}
 
               {visibleItems.length === 0 ? (
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm">
+                <div className="bg-[#181818] border border-neutral-800/80 rounded-2xl p-10 text-center text-neutral-400 text-sm">
                   No items uploaded yet. Use the uploader to publish your first {isFabric ? 'fabric' : 'design'}.
                 </div>
               ) : (
@@ -545,13 +545,13 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                             toggleSelect(item.id);
                           }
                         }}
-                        className={`bg-slate-900 rounded-2xl overflow-hidden flex flex-col transition cursor-pointer ${
+                        className={`bg-[#181818] rounded-2xl overflow-hidden flex flex-col transition cursor-pointer ${
                           isSelected
                             ? 'border-2 border-amber-400 ring-2 ring-amber-400/25'
-                            : 'border border-slate-800 hover:border-slate-700'
+                            : 'border border-neutral-800/80 hover:border-neutral-700/80'
                         }`}
                       >
-                        <div className="relative bg-slate-950" style={{ height: density.imageHeight }}>
+                        <div className="relative bg-[#121212]" style={{ height: density.imageHeight }}>
                           <img src={item.image_url} alt={item.title} loading="lazy" className="w-full h-full object-cover" />
 
                           {/* Selection Checkbox (always clickable on PC, auto-shown in selectionMode) */}
@@ -562,22 +562,22 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                               e.stopPropagation();
                               toggleSelect(item.id);
                             }}
-                            className={`absolute bottom-3 right-3 w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs transition border ${
+                            className={`absolute bottom-3 right-3 w-7 h-7 rounded-lg flex items-center justify-center font-semibold tracking-tight text-xs transition border ${
                               isSelected
-                                ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-lg'
+                                ? 'bg-amber-500 text-neutral-950 border-amber-300 shadow-lg'
                                 : selectionMode
-                                ? 'bg-slate-950/85 text-slate-300 border-slate-500'
-                                : 'bg-slate-950/60 text-transparent hover:text-slate-300 border-slate-600/70'
+                                ? 'bg-[#121212]/85 text-neutral-300 border-neutral-500'
+                                : 'bg-[#121212]/60 text-transparent hover:text-neutral-300 border-neutral-600/70'
                             }`}
                           >
                             ✓
                           </button>
 
-                          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-950/90 border border-amber-400/50 text-amber-300 font-mono text-xs font-black tracking-wider">
+                          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#121212]/90 border border-amber-400/50 text-amber-300 font-mono text-xs font-semibold tracking-tight tracking-wider">
                             {item.item_code}
                           </span>
                           <span className={`absolute top-3 right-3 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
-                            item.is_available ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white'
+                            item.is_available ? 'bg-emerald-500 text-neutral-950' : 'bg-rose-500 text-white'
                           }`}>
                             {item.is_available ? 'In Stock' : 'Sold Out'}
                           </span>
@@ -586,12 +586,12 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                           <div>
                             <div className="text-[11px] text-amber-400 font-bold uppercase">{item.category}</div>
                             <h3 className="font-bold text-white text-base">{item.title}</h3>
-                            <div className="text-lg font-black text-emerald-400 mt-1">
-                              ₦{item.price_ngn.toLocaleString()} <span className="text-xs font-normal text-slate-400">/ {item.unit_label.replace('per ', '')}</span>
+                            <div className="text-lg font-semibold tracking-tight text-emerald-400 mt-1">
+                              ₦{item.price_ngn.toLocaleString()} <span className="text-xs font-normal text-neutral-400">/ {item.unit_label.replace('per ', '')}</span>
                             </div>
                           </div>
                           {!selectionMode && (
-                            <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
+                            <div className="flex items-center gap-2 pt-2 border-t border-neutral-800/80">
                               <button
                                 type="button"
                                 disabled={busyId === item.id}
@@ -599,7 +599,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                                   e.stopPropagation();
                                   handleToggle(item);
                                 }}
-                                className="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition"
+                                className="flex-1 py-2 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] text-xs font-bold text-white transition"
                               >
                                 {item.is_available ? 'Mark Sold Out' : 'Mark In Stock'}
                               </button>
@@ -629,15 +629,15 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
       {/* Sticky Bulk Action Bar */}
       {selectedIds.length > 0 && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-2xl bg-slate-900/95 backdrop-blur border border-amber-400/50 rounded-2xl shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-2xl bg-[#181818]/95 backdrop-blur border border-amber-400/50 rounded-2xl shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-xs">
+            <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-neutral-950 font-semibold tracking-tight text-xs">
               {selectedIds.length} Selected
             </span>
             <button
               type="button"
               onClick={clearSelection}
-              className="text-xs font-bold text-slate-400 hover:text-white"
+              className="text-xs font-bold text-neutral-400 hover:text-white"
             >
               Clear
             </button>
