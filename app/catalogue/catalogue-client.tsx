@@ -130,7 +130,7 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
                     </div>
                   </div>
                   <Link
-                    href={`/order?item_code=${encodeURIComponent(item.item_code)}&item_type=${item.item_type}&item_title=${encodeURIComponent(item.title)}&item_price=${item.price_ngn}`}
+                    href={`/order/new?${item.item_type === 'fabric' ? 'fabric' : 'design'}=${encodeURIComponent(item.item_code)}`}
                     className={`w-full py-2.5 rounded-xl text-center text-xs font-semibold tracking-tight transition ${
                       item.is_available
                         ? 'bg-amber-500 hover:bg-amber-400 text-neutral-950'

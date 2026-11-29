@@ -251,6 +251,12 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
+              href="/order/new"
+              className="px-3.5 py-2 rounded-xl bg-[#ededed] hover:bg-white text-xs font-medium text-[#121212] transition"
+            >
+              Place Order →
+            </Link>
+            <Link
               href="/catalogue"
               className="px-3.5 py-2 rounded-xl bg-[#222222] hover:bg-[#2c2c2c] text-xs font-bold text-white transition"
             >
