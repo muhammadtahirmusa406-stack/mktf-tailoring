@@ -199,3 +199,64 @@ export async function uploadVendorLogoAction(
   revalidatePath('/admin/shops');
   return { success: true, logoUrl: publicUrl };
 }
+
+export async function bulkUpdateMarketplaceItemsAction(
+  itemIds: string[],
+  isAvailable: boolean
+): Promise<{ success: boolean; error?: string }> {
+  if (!itemIds || itemIds.length === 0) return { success: false, error: 'No items selected.' };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: 'Not authenticated.' };
+
+  const { data: vendor } = await supabase
+    .from('vendor_partners')
+    .select('id')
+    .eq('owner_profile_id', user.id)
+    .maybeSingle();
+
+  if (!vendor) return { success: false, error: 'Vendor profile not found.' };
+
+  const { error } = await supabase
+    .from('marketplace_items')
+    .update({ is_available: isAvailable })
+    .eq('vendor_id', vendor.id)
+    .in('id', itemIds);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath('/vendor/dashboard');
+  revalidatePath('/catalogue');
+  revalidatePath('/order/new');
+  return { success: true };
+}
+
+export async function bulkDeleteMarketplaceItemsAction(
+  itemIds: string[]
+): Promise<{ success: boolean; error?: string }> {
+  if (!itemIds || itemIds.length === 0) return { success: false, error: 'No items selected.' };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: 'Not authenticated.' };
+
+  const { data: vendor } = await supabase
+    .from('vendor_partners')
+    .select('id')
+    .eq('owner_profile_id', user.id)
+    .maybeSingle();
+
+  if (!vendor) return { success: false, error: 'Vendor profile not found.' };
+
+  const { error } = await supabase
+    .from('marketplace_items')
+    .delete()
+    .eq('vendor_id', vendor.id)
+    .in('id', itemIds);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath('/vendor/dashboard');
+  revalidatePath('/catalogue');
+  revalidatePath('/order/new');
+  return { success: true };
+}

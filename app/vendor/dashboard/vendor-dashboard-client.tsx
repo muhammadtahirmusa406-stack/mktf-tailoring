@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   uploadMarketplaceItemAction,
   toggleItemAvailabilityAction,
   deleteMarketplaceItemAction,
   uploadVendorLogoAction,
+  bulkUpdateMarketplaceItemsAction,
+  bulkDeleteMarketplaceItemsAction,
 } from '../actions';
 
 type Vendor = {
@@ -37,6 +39,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
   const isFabric = vendor.partner_type === 'fabric_dealer';
   const categories = isFabric ? FABRIC_CATEGORIES : DESIGN_CATEGORIES;
   const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggeredRef = useRef(false);
 
   const [logoUrl, setLogoUrl] = useState<string | null>(vendor.logo_url || null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -45,11 +49,101 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  // Bulk selection & category filter state
+  const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+
   const initials = vendor.business_name
     .split(/\s+/)
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() || '')
     .join('');
+
+  const availableCategories = useMemo(() => {
+    const used = Array.from(new Set(initialItems.map((i) => i.category).filter(Boolean)));
+    return ['All', ...used];
+  }, [initialItems]);
+
+  const visibleItems = useMemo(() => {
+    if (activeCategory === 'All') return initialItems;
+    return initialItems.filter((i) => i.category === activeCategory);
+  }, [initialItems, activeCategory]);
+
+  const allVisibleSelected =
+    visibleItems.length > 0 && visibleItems.every((i) => selectedIds.includes(i.id));
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      if (next.length > 0 && !selectionMode) setSelectionMode(true);
+      return next;
+    });
+  }
+
+  function handleSelectAllVisible() {
+    if (allVisibleSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectionMode(true);
+      setSelectedIds(visibleItems.map((i) => i.id));
+    }
+  }
+
+  function clearSelection() {
+    setSelectedIds([]);
+    setSelectionMode(false);
+  }
+
+  function handleTouchStart(id: string) {
+    longPressTriggeredRef.current = false;
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      setSelectionMode(true);
+      setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate(25);
+        } catch {}
+      }
+    }, 450);
+  }
+
+  function handleTouchEndOrMove() {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }
+
+  async function handleBulkAvailability(isAvailable: boolean) {
+    if (selectedIds.length === 0) return;
+    setBulkBusy(true);
+    setMessage(null);
+    const res = await bulkUpdateMarketplaceItemsAction(selectedIds, isAvailable);
+    setBulkBusy(false);
+    if (!res.success) {
+      setMessage({ type: 'err', text: res.error || 'Bulk update failed.' });
+      return;
+    }
+    window.location.reload();
+  }
+
+  async function handleBulkDelete() {
+    if (selectedIds.length === 0) return;
+    if (!confirm(`Delete ${selectedIds.length} selected item${selectedIds.length === 1 ? '' : 's'} permanently?`)) return;
+    setBulkBusy(true);
+    setMessage(null);
+    const res = await bulkDeleteMarketplaceItemsAction(selectedIds);
+    setBulkBusy(false);
+    if (!res.success) {
+      setMessage({ type: 'err', text: res.error || 'Bulk delete failed.' });
+      return;
+    }
+    window.location.reload();
+  }
 
   async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -114,7 +208,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <div className="min-h-screen bg-slate-950 text-white pb-24">
       {/* Clean Vendor-Only Top Navbar */}
       <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-slate-800">
         <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
@@ -325,66 +419,218 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
               </form>
             </div>
 
-            {/* Uploaded Items Grid */}
+            {/* Uploaded Items Grid + Bulk Controls */}
             <div className="lg:col-span-2 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-black">Your Catalogue Items ({initialItems.length})</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-black">Your Catalogue Items ({visibleItems.length})</h2>
+                  <p className="text-[11px] text-slate-400">
+                    Tip: Long-press on phone or click &ldquo;Select Multiple&rdquo; on PC to bulk mark sold out or delete.
+                  </p>
+                </div>
+
+                {visibleItems.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    {selectionMode ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleSelectAllVisible}
+                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 transition"
+                        >
+                          {allVisibleSelected ? 'Deselect All' : `Select All (${visibleItems.length})`}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearSelection}
+                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setSelectionMode(true)}
+                        className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition"
+                      >
+                        ☑ Select Multiple
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
-              {initialItems.length === 0 ? (
+              {/* Category Filter Pills */}
+              {availableCategories.length > 2 && (
+                <div className="flex flex-wrap gap-2">
+                  {availableCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setActiveCategory(cat)}
+                      className={`px-3 py-1 rounded-full text-xs font-bold transition ${
+                        activeCategory === cat
+                          ? 'bg-amber-500 text-slate-950'
+                          : 'bg-slate-900 border border-slate-800 text-slate-300 hover:border-slate-600'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {visibleItems.length === 0 ? (
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm">
                   No items uploaded yet. Use the uploader to publish your first {isFabric ? 'fabric' : 'design'}.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {initialItems.map((item) => (
-                    <div key={item.id} className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-                      <div className="relative h-52 bg-slate-950">
-                        <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
-                        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-950/90 border border-amber-400/50 text-amber-300 font-mono text-xs font-black tracking-wider">
-                          {item.item_code}
-                        </span>
-                        <span className={`absolute top-3 right-3 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
-                          item.is_available ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white'
-                        }`}>
-                          {item.is_available ? 'In Stock' : 'Sold Out'}
-                        </span>
-                      </div>
-                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                        <div>
-                          <div className="text-[11px] text-amber-400 font-bold uppercase">{item.category}</div>
-                          <h3 className="font-bold text-white text-base">{item.title}</h3>
-                          <div className="text-lg font-black text-emerald-400 mt-1">
-                            ₦{item.price_ngn.toLocaleString()} <span className="text-xs font-normal text-slate-400">/ {item.unit_label.replace('per ', '')}</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 select-none">
+                  {visibleItems.map((item) => {
+                    const isSelected = selectedIds.includes(item.id);
+                    return (
+                      <div
+                        key={item.id}
+                        onTouchStart={() => handleTouchStart(item.id)}
+                        onTouchEnd={handleTouchEndOrMove}
+                        onTouchMove={handleTouchEndOrMove}
+                        onClick={(e) => {
+                          if (longPressTriggeredRef.current) {
+                            longPressTriggeredRef.current = false;
+                            return;
+                          }
+                          if (selectionMode || e.ctrlKey || e.metaKey) {
+                            e.preventDefault();
+                            toggleSelect(item.id);
+                          }
+                        }}
+                        className={`bg-slate-900 rounded-2xl overflow-hidden flex flex-col transition cursor-pointer ${
+                          isSelected
+                            ? 'border-2 border-amber-400 ring-2 ring-amber-400/25'
+                            : 'border border-slate-800 hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="relative h-52 bg-slate-950">
+                          <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+
+                          {/* Selection Checkbox (always clickable on PC, auto-shown in selectionMode) */}
+                          <button
+                            type="button"
+                            aria-label={`Select ${item.item_code}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleSelect(item.id);
+                            }}
+                            className={`absolute bottom-3 right-3 w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs transition border ${
+                              isSelected
+                                ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-lg'
+                                : selectionMode
+                                ? 'bg-slate-950/85 text-slate-300 border-slate-500'
+                                : 'bg-slate-950/60 text-transparent hover:text-slate-300 border-slate-600/70'
+                            }`}
+                          >
+                            ✓
+                          </button>
+
+                          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-950/90 border border-amber-400/50 text-amber-300 font-mono text-xs font-black tracking-wider">
+                            {item.item_code}
+                          </span>
+                          <span className={`absolute top-3 right-3 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                            item.is_available ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white'
+                          }`}>
+                            {item.is_available ? 'In Stock' : 'Sold Out'}
+                          </span>
+                        </div>
+                        <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                          <div>
+                            <div className="text-[11px] text-amber-400 font-bold uppercase">{item.category}</div>
+                            <h3 className="font-bold text-white text-base">{item.title}</h3>
+                            <div className="text-lg font-black text-emerald-400 mt-1">
+                              ₦{item.price_ngn.toLocaleString()} <span className="text-xs font-normal text-slate-400">/ {item.unit_label.replace('per ', '')}</span>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
-                          <button
-                            type="button"
-                            disabled={busyId === item.id}
-                            onClick={() => handleToggle(item)}
-                            className="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition"
-                          >
-                            {item.is_available ? 'Mark Sold Out' : 'Mark In Stock'}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === item.id}
-                            onClick={() => handleDelete(item)}
-                            className="px-3 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs font-bold text-rose-300 transition"
-                          >
-                            Delete
-                          </button>
+                          {!selectionMode && (
+                            <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
+                              <button
+                                type="button"
+                                disabled={busyId === item.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggle(item);
+                                }}
+                                className="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition"
+                              >
+                                {item.is_available ? 'Mark Sold Out' : 'Mark In Stock'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyId === item.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDelete(item);
+                                }}
+                                className="px-3 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs font-bold text-rose-300 transition"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
           </div>
         )}
       </div>
+
+      {/* Sticky Bulk Action Bar */}
+      {selectedIds.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-2xl bg-slate-900/95 backdrop-blur border border-amber-400/50 rounded-2xl shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-xs">
+              {selectedIds.length} Selected
+            </span>
+            <button
+              type="button"
+              onClick={clearSelection}
+              className="text-xs font-bold text-slate-400 hover:text-white"
+            >
+              Clear
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => handleBulkAvailability(false)}
+              className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold transition disabled:opacity-50"
+            >
+              {bulkBusy ? 'Updating...' : 'Mark Sold Out'}
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => handleBulkAvailability(true)}
+              className="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-xs font-bold transition disabled:opacity-50"
+            >
+              Mark In Stock
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={handleBulkDelete}
+              className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition disabled:opacity-50"
+            >
+              Delete ({selectedIds.length})
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
