@@ -132,19 +132,19 @@ export default function OrdersProgressionClient({
       
       {/* 1. ACTIVE PIPELINE SECTION */}
       <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-neutral-800/80">
           <div>
-            <h2 className="text-xl font-black text-white flex items-center gap-2">
+            <h2 className="text-xl font-medium tracking-tight text-[#ededed] flex items-center gap-2">
               <span>⚡</span> Active Workshop Floor ({activeOrders.length})
             </h2>
-            <p className="text-xs text-slate-400">Garments currently in active production and dispatch stages.</p>
+            <p className="text-xs text-neutral-400">Garments currently in active production and dispatch stages.</p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setActiveFilter('ACTIVE')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
-                activeFilter === 'ACTIVE' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-400 hover:text-white'
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
+                activeFilter === 'ACTIVE' ? 'bg-amber-500 text-neutral-950' : 'bg-[#181818] text-neutral-400 hover:text-[#ededed]'
               }`}
             >
               All Active ({activeOrders.length})
@@ -155,8 +155,8 @@ export default function OrdersProgressionClient({
                 <button
                   key={st}
                   onClick={() => setActiveFilter(st)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
-                    activeFilter === st ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-400 hover:text-white'
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
+                    activeFilter === st ? 'bg-amber-500 text-neutral-950' : 'bg-[#181818] text-neutral-400 hover:text-[#ededed]'
                   }`}
                 >
                   {st} ({count})
@@ -177,38 +177,38 @@ export default function OrdersProgressionClient({
             return (
               <div
                 key={ord.id}
-                className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition flex flex-col justify-between shadow-lg space-y-4"
+                className="p-5 rounded-2xl bg-[#181818] border border-neutral-800/80 hover:border-neutral-700/80 transition flex flex-col justify-between shadow-lg space-y-4"
               >
                 <div>
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div className="flex items-center justify-between border-b border-neutral-800/80 pb-3">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={selectedIds.includes(ord.id)}
                         onChange={() => toggleSelectOrder(ord.id)}
-                        className="w-4 h-4 rounded border-slate-700 bg-slate-950 text-amber-500 focus:ring-amber-400 cursor-pointer"
+                        className="w-4 h-4 rounded border-neutral-700/80 bg-[#121212] text-amber-500 focus:ring-amber-400 cursor-pointer"
                       />
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-slate-500">ORDER ID</span>
-                        <p className="text-sm font-black text-amber-400 font-mono">{ord.order_reference}</p>
+                        <span className="text-[10px] uppercase font-medium text-slate-500">ORDER ID</span>
+                        <p className="text-sm font-medium tracking-tight text-neutral-400 font-mono">{ord.order_reference}</p>
                       </div>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/10 text-neutral-400 border border-amber-500/20">
                       {ord.status || 'NEW'}
                     </span>
                   </div>
 
                   <div className="mt-3 flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-bold text-slate-100">{ord.customer_name || 'Walk-in Client'}</p>
-                      <p className="text-xs text-slate-400 font-mono mt-0.5">{ord.customer_phone || 'N/A'}</p>
+                      <p className="text-sm font-medium text-slate-100">{ord.customer_name || 'Walk-in Client'}</p>
+                      <p className="text-xs text-neutral-400 font-mono mt-0.5">{ord.customer_phone || 'N/A'}</p>
                     </div>
 
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       {ord.sewing_style_image_url && (
                         <div
                           onClick={() => setLightboxImg({ src: ord.sewing_style_image_url, title: `${ord.customer_name} - Style` })}
-                          className="cursor-pointer w-10 h-10 rounded-lg overflow-hidden border border-slate-700 bg-slate-950"
+                          className="cursor-pointer w-10 h-10 rounded-lg overflow-hidden border border-neutral-700/80 bg-[#121212]"
                         >
                           <img src={ord.sewing_style_image_url} alt="Style" className="w-full h-full object-cover" />
                         </div>
@@ -216,7 +216,7 @@ export default function OrdersProgressionClient({
                       {ord.design_image_url && (
                         <div
                           onClick={() => setLightboxImg({ src: ord.design_image_url, title: `${ord.customer_name} - Artwork` })}
-                          className="cursor-pointer w-10 h-10 rounded-lg overflow-hidden border border-amber-500/40 bg-slate-950"
+                          className="cursor-pointer w-10 h-10 rounded-lg overflow-hidden border border-amber-500/40 bg-[#121212]"
                         >
                           <img src={ord.design_image_url} alt="Artwork" className="w-full h-full object-cover" />
                         </div>
@@ -225,16 +225,16 @@ export default function OrdersProgressionClient({
                   </div>
                   {/* Custom Design Quote & In-App Negotiation Panel */}
                   {ord.is_custom_design && (ord.status === 'PENDING_QUOTE' || ord.status === 'QUOTE_SENT' || ord.status === 'COUNTER_OFFER' || ord.status === 'QUOTE_ACCEPTED') && (
-                    <div className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2.5 text-xs">
+                    <div className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-neutral-700 space-y-2.5 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-black text-amber-400 uppercase tracking-wider text-[10px]">
+                        <span className="font-medium tracking-tight text-neutral-400 uppercase tracking-wider text-[10px]">
                           ✨ Custom Design Quote ({ord.quote_status || ord.status})
                         </span>
                         {ord.design_image_url && (
                           <button
                             type="button"
                             onClick={() => setLightboxImg({ src: ord.design_image_url, title: `${ord.customer_name} - Custom Design` })}
-                            className="text-[10px] font-bold text-amber-300 underline cursor-pointer"
+                            className="text-[10px] font-medium text-neutral-200 underline cursor-pointer"
                           >
                             Inspect Sample
                           </button>
@@ -242,18 +242,18 @@ export default function OrdersProgressionClient({
                       </div>
 
                       {ord.custom_design_notes && (
-                        <p className="text-[11px] text-slate-300 italic">&ldquo;{ord.custom_design_notes}&rdquo;</p>
+                        <p className="text-[11px] text-neutral-300 italic">&ldquo;{ord.custom_design_notes}&rdquo;</p>
                       )}
 
                       {Array.isArray(ord.negotiation_thread) && ord.negotiation_thread.length > 0 && (
-                        <div className="max-h-28 overflow-y-auto space-y-1.5 bg-slate-950/70 p-2 rounded-lg border border-slate-800">
+                        <div className="max-h-28 overflow-y-auto space-y-1.5 bg-[#121212]/70 p-2 rounded-lg border border-neutral-800/80">
                           {ord.negotiation_thread.map((msg: any, idx: number) => (
                             <div key={msg.id || idx} className="text-[10px] leading-snug">
-                              <span className={`font-bold uppercase ${msg.sender === 'admin' ? 'text-emerald-400' : 'text-amber-300'}`}>
+                              <span className={`font-medium uppercase ${msg.sender === 'admin' ? 'text-emerald-400' : 'text-neutral-200'}`}>
                                 {msg.sender === 'admin' ? 'Atelier' : 'Client'}
                               </span>
-                              {msg.amount ? <span className="font-mono font-bold text-white"> (₦{Number(msg.amount).toLocaleString()})</span> : null}
-                              {msg.message ? <span className="text-slate-300">: {msg.message}</span> : null}
+                              {msg.amount ? <span className="font-mono font-medium text-[#ededed]"> (₦{Number(msg.amount).toLocaleString()})</span> : null}
+                              {msg.message ? <span className="text-neutral-300">: {msg.message}</span> : null}
                             </div>
                           ))}
                         </div>
@@ -315,19 +315,19 @@ export default function OrdersProgressionClient({
                               if (el.value !== digitsOnly) el.value = digitsOnly;
                             }}
                             placeholder="Set Quote (₦)"
-                            className="w-1/2 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono"
+                            className="w-1/2 px-2.5 py-1.5 rounded-lg bg-[#121212] border border-neutral-700/80 text-xs text-[#ededed] font-mono"
                           />
                           <input
                             type="text"
                             name="quoteNote"
                             placeholder="Note to client..."
-                            className="w-1/2 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                            className="w-1/2 px-2.5 py-1.5 rounded-lg bg-[#121212] border border-neutral-700/80 text-xs text-[#ededed]"
                           />
                         </div>
                         <button
                           type="submit"
                           disabled={updatingId === ord.id}
-                          className="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] uppercase tracking-wider transition cursor-pointer"
+                          className="w-full py-1.5 rounded-lg bg-[#ededed] hover:bg-white text-[#121212] font-medium tracking-tight text-[11px] uppercase tracking-wider transition cursor-pointer"
                         >
                           {updatingId === ord.id ? 'Sending Quote...' : 'Send / Update Quote to Client'}
                         </button>
@@ -337,14 +337,14 @@ export default function OrdersProgressionClient({
 
                   {/* Branch Assignment Selector */}
                   <div className="mt-3">
-                    <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                    <label className="text-[10px] font-medium uppercase text-slate-500 block mb-1">
                       Assigned Workshop Branch
                     </label>
                     <select
                       value={ord.child_shop_id || ''}
                       disabled={updatingId === ord.id}
                       onChange={(e) => handleAssignShop(ord.id, e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-amber-400"
+                      className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-neutral-800/80 text-xs font-medium text-slate-200 focus:outline-none focus:border-neutral-500"
                     >
                       <option value="">-- Unassigned (Central Queue) --</option>
                       {availableShops.map((s) => (
@@ -357,15 +357,15 @@ export default function OrdersProgressionClient({
                 </div>
 
                 {/* Price, Balance & Delivery Request */}
-                <div className="pt-2 border-t border-slate-800/80 space-y-2 text-xs">
+                <div className="pt-2 border-t border-neutral-800/80/80 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Total Price</span>
-                      <span className="font-bold text-slate-200 font-mono">₦{Number(ord.total_price || 0).toLocaleString()}</span>
+                      <span className="text-[10px] uppercase font-medium text-slate-500 block">Total Price</span>
+                      <span className="font-medium text-slate-200 font-mono">₦{Number(ord.total_price || 0).toLocaleString()}</span>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Balance Due</span>
-                      <span className={`font-bold ${isPaid ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <span className="text-[10px] uppercase font-medium text-slate-500 block">Balance Due</span>
+                      <span className={`font-medium ${isPaid ? 'text-emerald-400' : 'text-rose-400'}`}>
                         {isPaid ? '✓ 100% Settled' : `₦${balance.toLocaleString()} Due`}
                       </span>
                     </div>
@@ -373,18 +373,18 @@ export default function OrdersProgressionClient({
 
                   {(ord.status === 'READY FOR PICKUP' || ord.status === 'COMPLETED') && (
                     ord.delivery_method === 'delivery' ? (
-                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-100 space-y-1">
-                      <div className="font-black text-amber-400 text-[11px] uppercase tracking-wider">
+                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-neutral-700 text-amber-100 space-y-1">
+                      <div className="font-medium tracking-tight text-neutral-400 text-[11px] uppercase tracking-wider">
                         🚚 Delivery Requested by Customer
                       </div>
                       {(ord.delivery_state || ord.delivery_lga) && (
-                        <p className="text-[11px] font-bold text-amber-200">
+                        <p className="text-[11px] font-medium text-amber-200">
                           {[ord.delivery_lga ? `${ord.delivery_lga} LGA` : null, ord.delivery_state ? `${ord.delivery_state} State` : null].filter(Boolean).join(', ')}
                         </p>
                       )}
                       <p className="text-[11px] text-slate-200">{ord.delivery_address}</p>
                       {ord.delivery_phone && (
-                        <p className="text-[11px] text-amber-300 font-mono">
+                        <p className="text-[11px] text-neutral-200 font-mono">
                           Primary Tel: <a href={`tel:${ord.delivery_phone}`} className="underline">{ord.delivery_phone}</a>
                         </p>
                       )}
@@ -394,13 +394,13 @@ export default function OrdersProgressionClient({
                         </p>
                       )}
                       {ord.delivery_notes && (
-                        <p className="text-[10px] text-slate-400">Note: {ord.delivery_notes}</p>
+                        <p className="text-[10px] text-neutral-400">Note: {ord.delivery_notes}</p>
                       )}
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <div className="flex items-center justify-between text-[11px] text-neutral-400">
                       <span>Handover Mode:</span>
-                      <span className="font-bold text-slate-300">🏪 In-Shop Pickup</span>
+                      <span className="font-medium text-neutral-300">🏪 In-Shop Pickup</span>
                     </div>
                   )
                   )}
@@ -412,7 +412,7 @@ export default function OrdersProgressionClient({
                       <Link
                     href={`/admin/orders/${ord.id}/print`}
                     target="_blank"
-                    className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold text-center border border-slate-700 transition"
+                    className="px-3 py-2 rounded-xl bg-[#222222] hover:bg-[#2c2c2c] text-slate-200 text-xs font-medium text-center border border-neutral-700/80 transition"
                   >
                     🖨️ Job Slip
                   </Link>
@@ -423,7 +423,7 @@ export default function OrdersProgressionClient({
                     <button
                       disabled={updatingId === ord.id}
                       onClick={() => handleStatusChange(ord.id, nextStage)}
-                      className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-black text-center transition"
+                      className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-neutral-950 text-xs font-medium tracking-tight text-center transition"
                     >
                       {updatingId === ord.id ? 'Saving...' : `Advance → ${nextStage}`}
                     </button>
@@ -434,7 +434,7 @@ export default function OrdersProgressionClient({
           })}
 
           {displayedActiveOrders.length === 0 && (
-            <div className="col-span-full py-12 text-center text-slate-500 text-sm bg-slate-900/40 rounded-2xl border border-slate-800">
+            <div className="col-span-full py-12 text-center text-slate-500 text-sm bg-[#181818]/40 rounded-2xl border border-neutral-800/80">
               No active orders currently pending on the workshop floor.
             </div>
           )}
@@ -442,13 +442,13 @@ export default function OrdersProgressionClient({
       </section>
 
       {/* 2. COMPLETED ORDERS HISTORY SECTION */}
-      <section className="space-y-4 pt-6 border-t border-slate-800">
+      <section className="space-y-4 pt-6 border-t border-neutral-800/80">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-xl font-black text-emerald-400 flex items-center gap-2">
+            <h2 className="text-xl font-medium tracking-tight text-emerald-400 flex items-center gap-2">
               <span>📦</span> Workshop Orders History ({completedOrders.length})
             </h2>
-            <p className="text-xs text-slate-400">Archived archive of garments finished, delivered, and finalized.</p>
+            <p className="text-xs text-neutral-400">Archived archive of garments finished, delivered, and finalized.</p>
           </div>
 
           <div className="w-full sm:w-72">
@@ -457,15 +457,15 @@ export default function OrdersProgressionClient({
               placeholder="Search history by ref or client..."
               value={historySearch}
               onChange={(e) => setHistorySearch(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#181818] border border-neutral-800/80 text-xs text-[#ededed] placeholder-slate-500 focus:outline-none focus:border-neutral-500"
             />
           </div>
         </div>
 
         {/* History Table */}
-        <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60 shadow-lg">
-          <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-slate-950/80 text-[10px] uppercase font-bold text-slate-400 border-b border-slate-800">
+        <div className="overflow-x-auto rounded-2xl border border-neutral-800/80 bg-[#181818]/60 shadow-lg">
+          <table className="w-full text-left text-xs text-neutral-300">
+            <thead className="bg-[#121212]/80 text-[10px] uppercase font-medium text-neutral-400 border-b border-neutral-800/80">
               <tr>
                 <th className="p-4">Reference</th>
                 <th className="p-4">Client Name</th>
@@ -484,33 +484,33 @@ export default function OrdersProgressionClient({
                   : 'N/A';
 
                 return (
-                  <tr key={ord.id} className="hover:bg-slate-800/40 transition">
-                    <td className="p-4 font-mono font-bold text-amber-400">
+                  <tr key={ord.id} className="hover:bg-[#222222]/40 transition">
+                    <td className="p-4 font-mono font-medium text-neutral-400">
                       {ord.order_reference}
                     </td>
-                    <td className="p-4 font-semibold text-white">
+                    <td className="p-4 font-semibold text-[#ededed]">
                       {ord.customer_name || 'Walk-in Client'}
                       {ord.customer_phone && <span className="block text-[10px] text-slate-500 font-mono">{ord.customer_phone}</span>}
                     </td>
-                    <td className="p-4 text-slate-400">
+                    <td className="p-4 text-neutral-400">
                       {assignedShop ? assignedShop.name : 'Central Queue'}
                     </td>
-                    <td className="p-4 font-mono font-bold text-slate-200">
+                    <td className="p-4 font-mono font-medium text-slate-200">
                       ₦{Number(ord.total_price || 0).toLocaleString()}
                     </td>
                     <td className="p-4">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                         ✓ Settled
                       </span>
                     </td>
-                    <td className="p-4 text-slate-400 text-[11px]">
+                    <td className="p-4 text-neutral-400 text-[11px]">
                       {formattedDate}
                     </td>
                     <td className="p-4 text-right">
                       <Link
                         href={`/admin/orders/${ord.id}/print`}
                         target="_blank"
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold border border-slate-700 transition"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] text-slate-200 text-[10px] font-medium border border-neutral-700/80 transition"
                       >
                         🖨️ Slip
                       </Link>

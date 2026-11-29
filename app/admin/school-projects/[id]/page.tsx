@@ -1,4 +1,4 @@
-﻿import { notFound } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/utils/supabase-server';
 import SchoolWorkspaceClient from './school-workspace-client';
@@ -25,10 +25,10 @@ export default async function SchoolProjectWorkspacePage({
   const shops = shopsRes.data || [];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8">
+    <div className="min-h-screen bg-[#121212] text-slate-100 p-4 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex items-center gap-2">
-          <Link href="/admin/school-projects" className="text-xs text-amber-400 hover:underline">
+          <Link href="/admin/school-projects" className="text-xs text-neutral-400 hover:underline">
             ← Back to School Projects List
           </Link>
         </div>

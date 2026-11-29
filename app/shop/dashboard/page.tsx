@@ -65,11 +65,11 @@ export default async function ChildShopDashboardPage({
 
   if (!activeShop) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-4">
+      <div className="min-h-screen bg-[#121212] text-[#ededed] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-[#181818] border border-neutral-800/80 rounded-2xl p-6 text-center space-y-4">
           <span className="text-4xl">🏬</span>
-          <h2 className="text-xl font-bold text-white">No Workshop Branch Configured</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="text-xl font-medium text-[#ededed]">No Workshop Branch Configured</h2>
+          <p className="text-xs text-neutral-400">
             {isAdmin
               ? 'No child shops have been added to the system yet.'
               : `Your account (${profile?.full_name || profile?.email}) is not currently linked to an active workshop branch.`}
@@ -77,14 +77,14 @@ export default async function ChildShopDashboardPage({
           {isAdmin ? (
             <Link
               href="/admin/shops"
-              className="inline-block px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition"
+              className="inline-block px-4 py-2.5 bg-[#ededed] hover:bg-white text-[#121212] font-medium rounded-xl text-xs transition"
             >
               Configure Branches in Admin Hub ?
             </Link>
           ) : (
             <Link
               href="/partner/apply"
-              className="inline-block px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition"
+              className="inline-block px-4 py-2.5 bg-[#ededed] hover:bg-white text-[#121212] font-medium rounded-xl text-xs transition"
             >
               Submit Workshop Application ?
             </Link>
@@ -120,19 +120,19 @@ export default async function ChildShopDashboardPage({
     }));
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8 font-sans">
+    <div className="min-h-screen bg-[#121212] text-slate-100 p-4 sm:p-8 font-sans">
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Branch Workspace Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-800/80 pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-neutral-400 text-xs font-medium uppercase tracking-wider mb-2">
               <span>🧵</span> Workshop Floor: {activeShop.name}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#ededed] flex items-center gap-3">
               <span>🏬</span> {activeShop.name}
             </h1>
-            <p className="text-xs text-slate-400 mt-1 flex items-center gap-2">
+            <p className="text-xs text-neutral-400 mt-1 flex items-center gap-2">
               <span>📍 {activeShop.location || 'Branch Floor'}</span>
               <span>•</span>
               <span>Artisan Floor Mode</span>
@@ -147,7 +147,7 @@ export default async function ChildShopDashboardPage({
                 <select
                   name="shopId"
                   defaultValue={activeShop.id}
-                  className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none"
+                  className="px-3 py-2 rounded-xl bg-[#181818] border border-neutral-700/80 text-xs font-medium text-[#ededed] focus:outline-none"
                 >
                   {(shops || []).map((s) => (
                     <option key={s.id} value={s.id}>
@@ -157,7 +157,7 @@ export default async function ChildShopDashboardPage({
                 </select>
                 <button
                   type="submit"
-                  className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition"
+                  className="px-3 py-2 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] font-medium text-xs transition"
                 >
                   Switch ⇄
                 </button>
@@ -168,7 +168,7 @@ export default async function ChildShopDashboardPage({
             <Link
               href="/order/new"
               target="_blank"
-              className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition"
+              className="px-3.5 py-2 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] font-medium text-xs transition"
             >
               + New Intake ↗
             </Link>

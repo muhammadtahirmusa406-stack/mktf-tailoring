@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -35,8 +35,8 @@ export default function CreateProjectClient() {
   };
 
   return (
-    <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 shadow-xl space-y-4">
-      <h2 className="text-sm font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
+    <div className="p-6 rounded-2xl bg-[#181818]/60 border border-neutral-800/80 shadow-xl space-y-4">
+      <h2 className="text-sm font-medium tracking-tight uppercase tracking-wider text-neutral-400 flex items-center gap-2">
         <span>✨</span> Onboard New School Project
       </h2>
 
@@ -49,7 +49,7 @@ export default function CreateProjectClient() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="text-[11px] font-bold text-slate-300 block mb-1.5">
+            <label className="text-[11px] font-medium text-neutral-300 block mb-1.5">
               School / Institution Name *
             </label>
             <input
@@ -57,31 +57,31 @@ export default function CreateProjectClient() {
               name="school_name"
               required
               placeholder="e.g. Dutse Model Science Academy"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-amber-500 text-white text-xs outline-none transition"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 focus:border-amber-500 text-[#ededed] text-xs outline-none transition"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-300 block mb-1.5">
+            <label className="text-[11px] font-medium text-neutral-300 block mb-1.5">
               Contact Phone
             </label>
             <input
               type="text"
               name="contact_phone"
               placeholder="e.g. 0803XXXXXXX"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-amber-500 text-white text-xs outline-none transition"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 focus:border-amber-500 text-[#ededed] text-xs outline-none transition"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-300 block mb-1.5">
+            <label className="text-[11px] font-medium text-neutral-300 block mb-1.5">
               Uniform Sample Photo (Style/Collar)
             </label>
             <input
               type="file"
               name="uniform_sample"
               accept="image/*"
-              className="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 cursor-pointer"
+              className="w-full text-xs text-neutral-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-[#222222] file:text-slate-200 hover:file:bg-slate-700 cursor-pointer"
             />
           </div>
         </div>
@@ -90,7 +90,7 @@ export default function CreateProjectClient() {
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition shadow-md disabled:opacity-50 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] font-medium tracking-tight text-xs transition shadow-md disabled:opacity-50 cursor-pointer"
           >
             {loading ? 'Creating Workspace...' : '+ Launch School Project Workspace'}
           </button>

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useRef } from 'react';
 import Link from 'next/link';
@@ -326,20 +326,20 @@ export default function SchoolWorkspaceClient({
     <div className="space-y-8">
       
       {/* Project Header Bar */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl">
+      <div className="p-6 rounded-2xl bg-[#181818] border border-neutral-800/80 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-bold text-[10px] uppercase">
+            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-neutral-400 font-medium text-[10px] uppercase">
               Project Contract
             </span>
             {project.contact_phone && (
-              <span className="text-xs text-slate-400 font-mono">📞 {project.contact_phone}</span>
+              <span className="text-xs text-neutral-400 font-mono">📞 {project.contact_phone}</span>
             )}
           </div>
-          <h1 className="text-2xl font-black text-white">{project.school_name}</h1>
-          <p className="text-xs text-slate-400">
-            Total Students: <strong className="text-white">{students.length}</strong> • Total Sets:{' '}
-            <strong className="text-amber-400">
+          <h1 className="text-2xl font-medium tracking-tight text-[#ededed]">{project.school_name}</h1>
+          <p className="text-xs text-neutral-400">
+            Total Students: <strong className="text-[#ededed]">{students.length}</strong> • Total Sets:{' '}
+            <strong className="text-neutral-400">
               {students.reduce((acc, curr) => acc + (curr.sets_count || 2), 0)} Sets
             </strong>
           </p>
@@ -347,19 +347,19 @@ export default function SchoolWorkspaceClient({
 
         <div className="flex items-center gap-4">
           {project.uniform_sample_image_url && (
-            <div className="flex items-center gap-2 p-2 rounded-xl bg-slate-950 border border-slate-800">
+            <div className="flex items-center gap-2 p-2 rounded-xl bg-[#121212] border border-neutral-800/80">
               <img
                 src={project.uniform_sample_image_url}
                 alt="Uniform Sample"
-                className="w-14 h-14 object-cover rounded-lg border border-slate-700"
+                className="w-14 h-14 object-cover rounded-lg border border-neutral-700/80"
               />
               <div className="text-left pr-2">
-                <span className="text-[10px] font-bold text-slate-400 block uppercase">Style Reference</span>
+                <span className="text-[10px] font-medium text-neutral-400 block uppercase">Style Reference</span>
                 <a
                   href={project.uniform_sample_image_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-amber-400 hover:underline font-bold"
+                  className="text-xs text-neutral-400 hover:underline font-medium"
                 >
                   View Large ↗
                 </a>
@@ -370,7 +370,7 @@ export default function SchoolWorkspaceClient({
           <Link
             href={`/admin/school-projects/${project.id}/print`}
             target="_blank"
-            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 shadow-md transition"
+            className="px-4 py-2.5 rounded-xl bg-[#222222] hover:bg-[#2c2c2c] text-[#ededed] font-medium text-xs border border-neutral-700/80 shadow-md transition"
           >
             🖨️ Delivery Manifest
           </Link>
@@ -378,9 +378,9 @@ export default function SchoolWorkspaceClient({
       </div>
 
       {/* FAST FIELD INTAKE BAR (Rapid Keyboard Entry) */}
-      <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3">
+      <div className="p-5 rounded-2xl bg-amber-500/10 border border-neutral-700 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
+          <h2 className="text-xs font-medium tracking-tight uppercase tracking-wider text-neutral-400 flex items-center gap-2">
             <span>⚡</span> Quick On-Site Student Intake (Name + 4 Measurements)
           </h2>
           <span className="text-[10px] text-amber-200/80 font-mono">Press Tab to advance • Press Enter to save</span>
@@ -388,7 +388,7 @@ export default function SchoolWorkspaceClient({
 
         <form onSubmit={handleFastIntakeSubmit} className="grid grid-cols-2 sm:grid-cols-7 gap-3 items-end">
           <div className="col-span-2">
-            <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Student Name *</label>
+            <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Student Name *</label>
             <input
               ref={nameInputRef}
               type="text"
@@ -396,16 +396,16 @@ export default function SchoolWorkspaceClient({
               value={studentName}
               onChange={(e) => setStudentName(e.target.value)}
               placeholder="e.g. Ibrahim Bello"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] placeholder-slate-500 focus:outline-none focus:border-neutral-500"
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Sets</label>
+            <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Sets</label>
             <select
               value={setsCount}
               onChange={(e) => setSetsCount(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white focus:outline-none"
+              className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] focus:outline-none"
             >
               <option value={1}>1 Set</option>
               <option value={2}>2 Sets</option>
@@ -418,7 +418,7 @@ export default function SchoolWorkspaceClient({
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Kafada (in)</label>
+            <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Kafada (in)</label>
             <input
               type="number"
               step="0.5"
@@ -426,12 +426,12 @@ export default function SchoolWorkspaceClient({
               value={kafada}
               onChange={(e) => setKafada(e.target.value)}
               placeholder="15"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white focus:outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] focus:outline-none focus:border-neutral-500"
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Hannu (in)</label>
+            <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Hannu (in)</label>
             <input
               type="number"
               step="0.5"
@@ -439,12 +439,12 @@ export default function SchoolWorkspaceClient({
               value={hannu}
               onChange={(e) => setHannu(e.target.value)}
               placeholder="21"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white focus:outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] focus:outline-none focus:border-neutral-500"
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Riga (in)</label>
+            <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Riga (in)</label>
             <input
               type="number"
               step="0.5"
@@ -452,12 +452,12 @@ export default function SchoolWorkspaceClient({
               value={riga}
               onChange={(e) => setRiga(e.target.value)}
               placeholder="32"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white focus:outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] focus:outline-none focus:border-neutral-500"
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Wando (in)</label>
+            <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Wando (in)</label>
             <input
               type="number"
               step="0.5"
@@ -465,16 +465,16 @@ export default function SchoolWorkspaceClient({
               value={wando}
               onChange={(e) => setWando(e.target.value)}
               placeholder="38"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white focus:outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] focus:outline-none focus:border-neutral-500"
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Body Fit</label>
+            <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Body Fit</label>
             <button
               type="button"
               onClick={() => setIsBig(!isBig)}
-              className={`w-full px-2 py-2 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1 ${isBig ? 'bg-amber-500/20 text-amber-300 border-amber-500 shadow-sm ring-1 ring-amber-400' : 'bg-slate-950 text-slate-400 border-amber-500/40 hover:border-amber-400'}`}
+              className={`w-full px-2 py-2 rounded-xl border text-xs font-medium transition flex items-center justify-center gap-1 ${isBig ? 'bg-amber-500/20 text-neutral-200 border-amber-500 shadow-sm ring-1 ring-amber-400' : 'bg-[#121212] text-neutral-400 border-amber-500/40 hover:border-amber-400'}`}
             >
               {isBig ? '🏷️ [BIG]' : 'Regular'}
             </button>
@@ -484,7 +484,7 @@ export default function SchoolWorkspaceClient({
             <button
               type="submit"
               disabled={intakeLoading}
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition disabled:opacity-50"
+              className="px-5 py-2 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] font-medium tracking-tight text-xs transition disabled:opacity-50"
             >
               {intakeLoading ? 'Adding...' : '+ Save Student (Enter)'}
             </button>
@@ -495,7 +495,7 @@ export default function SchoolWorkspaceClient({
       {/* BATCH DELEGATION TOOLBAR */}
       {selectedIds.length > 0 && (
         <div className="p-3.5 rounded-xl bg-indigo-950/80 border border-indigo-500/40 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-bold text-indigo-200">
+          <span className="text-xs font-medium text-indigo-200">
             {selectedIds.length} Student(s) Selected
           </span>
 
@@ -503,7 +503,7 @@ export default function SchoolWorkspaceClient({
             <select
               value={targetShopId}
               onChange={(e) => setTargetShopId(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-slate-900 border border-indigo-400/50 text-xs text-white focus:outline-none"
+              className="px-3 py-1.5 rounded-lg bg-[#181818] border border-indigo-400/50 text-xs text-[#ededed] focus:outline-none"
             >
               <option value="">-- Central Queue (Unassigned) --</option>
               {availableShops.map((shop: any) => (
@@ -516,7 +516,7 @@ export default function SchoolWorkspaceClient({
             <button
               onClick={handleBatchAssign}
               disabled={loadingAction}
-              className="px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs transition"
+              className="px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-[#ededed] font-medium text-xs transition"
             >
               Assign Selected →
             </button>
@@ -530,32 +530,32 @@ export default function SchoolWorkspaceClient({
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             <button
               onClick={() => setActiveTab('ALL')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
-                activeTab === 'ALL' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-400 hover:text-white'
+              className={`px-3.5 py-2 rounded-xl text-xs font-medium transition whitespace-nowrap ${
+                activeTab === 'ALL' ? 'bg-amber-500 text-neutral-950' : 'bg-[#181818] text-neutral-400 hover:text-[#ededed]'
               }`}
             >
               All Students ({students.length})
             </button>
             <button
               onClick={() => setActiveTab('PENDING')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
-                activeTab === 'PENDING' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-400 hover:text-white'
+              className={`px-3.5 py-2 rounded-xl text-xs font-medium transition whitespace-nowrap ${
+                activeTab === 'PENDING' ? 'bg-amber-500 text-neutral-950' : 'bg-[#181818] text-neutral-400 hover:text-[#ededed]'
               }`}
             >
               Pending ({pendingList.length})
             </button>
             <button
               onClick={() => setActiveTab('DONE')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
-                activeTab === 'DONE' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-400 hover:text-white'
+              className={`px-3.5 py-2 rounded-xl text-xs font-medium transition whitespace-nowrap ${
+                activeTab === 'DONE' ? 'bg-emerald-500 text-neutral-950' : 'bg-[#181818] text-neutral-400 hover:text-[#ededed]'
               }`}
             >
               Done ({doneList.length})
             </button>
             <button
               onClick={() => setActiveTab('RETURNED')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
-                activeTab === 'RETURNED' ? 'bg-rose-500 text-white' : 'bg-slate-900 text-slate-400 hover:text-white'
+              className={`px-3.5 py-2 rounded-xl text-xs font-medium transition whitespace-nowrap ${
+                activeTab === 'RETURNED' ? 'bg-rose-500 text-[#ededed]' : 'bg-[#181818] text-neutral-400 hover:text-[#ededed]'
               }`}
             >
               Returned / Fix ({returnedList.length})
@@ -565,16 +565,16 @@ export default function SchoolWorkspaceClient({
             {/* Batch Cutting Sorters (Visible in Pending stage) */}
             {activeTab === 'PENDING' && (
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 mr-1 flex items-center gap-1">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400 mr-1 flex items-center gap-1">
                   ✂️ Batch Cut:
                 </span>
                 <button
                   type="button"
                   onClick={() => setCuttingSort((prev) => (prev === 'RIGA_DESC' ? 'NONE' : 'RIGA_DESC'))}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                  className={`px-3 py-2 rounded-xl text-xs font-medium border transition flex items-center gap-1.5 ${
                     cuttingSort === 'RIGA_DESC'
-                      ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20 font-black'
-                      : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white hover:border-slate-500'
+                      ? 'bg-amber-500 text-neutral-950 border-amber-400 shadow-md shadow-amber-500/20 font-medium tracking-tight'
+                      : 'bg-[#181818] border-neutral-700/80 text-neutral-300 hover:text-[#ededed] hover:border-slate-500'
                   }`}
                 >
                   👕 Shirt Length (Riga ↓)
@@ -582,10 +582,10 @@ export default function SchoolWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setCuttingSort((prev) => (prev === 'WANDO_DESC' ? 'NONE' : 'WANDO_DESC'))}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                  className={`px-3 py-2 rounded-xl text-xs font-medium border transition flex items-center gap-1.5 ${
                     cuttingSort === 'WANDO_DESC'
-                      ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20 font-black'
-                      : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white hover:border-slate-500'
+                      ? 'bg-amber-500 text-neutral-950 border-amber-400 shadow-md shadow-amber-500/20 font-medium tracking-tight'
+                      : 'bg-[#181818] border-neutral-700/80 text-neutral-300 hover:text-[#ededed] hover:border-slate-500'
                   }`}
                 >
                   👖 Trouser Length (Wando ↓)
@@ -594,7 +594,7 @@ export default function SchoolWorkspaceClient({
                   <button
                     type="button"
                     onClick={() => setCuttingSort('NONE')}
-                    className="text-[11px] text-slate-400 hover:text-rose-400 underline ml-1"
+                    className="text-[11px] text-neutral-400 hover:text-rose-400 underline ml-1"
                   >
                     Reset
                   </button>
@@ -608,15 +608,15 @@ export default function SchoolWorkspaceClient({
               placeholder="Search student by name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+              className="w-full px-3.5 py-2 rounded-xl bg-[#181818] border border-neutral-800/80 text-xs text-[#ededed] placeholder-slate-500 focus:outline-none focus:border-neutral-500"
             />
           </div>
         </div>
 
         {/* ROSTER TABLE */}
-        <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60 shadow-lg">
-          <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-slate-950/80 text-[10px] uppercase font-bold text-slate-400 border-b border-slate-800">
+        <div className="overflow-x-auto rounded-2xl border border-neutral-800/80 bg-[#181818]/60 shadow-lg">
+          <table className="w-full text-left text-xs text-neutral-300">
+            <thead className="bg-[#121212]/80 text-[10px] uppercase font-medium text-neutral-400 border-b border-neutral-800/80">
               <tr>
                 <th className="p-3 w-10 text-center">
                   <input
@@ -643,7 +643,7 @@ export default function SchoolWorkspaceClient({
                 const assignedShop = availableShops.find((s: any) => s.id === st.assigned_child_shop_id);
 
                 return (
-                  <tr key={st.id} className="hover:bg-slate-800/30 transition">
+                  <tr key={st.id} className="hover:bg-[#222222]/30 transition">
                     <td className="p-3 text-center">
                       <input
                         type="checkbox"
@@ -651,7 +651,7 @@ export default function SchoolWorkspaceClient({
                         onChange={() => toggleSelectStudent(st.id)}
                       />
                     </td>
-                    <td className="p-3 font-sans font-bold text-white">
+                    <td className="p-3 font-sans font-medium text-[#ededed]">
                       {st.student_name}
                       {st.return_reason && (
                         <span className="block font-sans text-[11px] text-rose-300 mt-0.5">
@@ -659,7 +659,7 @@ export default function SchoolWorkspaceClient({
                         </span>
                       )}
                     </td>
-                    <td className="p-3 text-amber-400 font-bold">{st.sets_count} Set(s)</td>
+                    <td className="p-3 text-neutral-400 font-medium">{st.sets_count} Set(s)</td>
                     <td className="p-3">{st.kafada}&quot;</td>
                     <td className="p-3">{st.hannu}&quot;</td>
                     <td className="p-3">{st.riga}&quot;</td>
@@ -669,7 +669,7 @@ export default function SchoolWorkspaceClient({
                           disabled={updatingStudentId === st.id}
                           value={st.assigned_child_shop_id || ""}
                           onChange={(e) => handleSingleAssign(st.id, e.target.value)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-500/50 text-xs text-slate-200 focus:outline-none focus:border-amber-400 cursor-pointer disabled:opacity-50"
+                          className="px-2.5 py-1 rounded-lg bg-[#181818] border border-neutral-700/80 hover:border-amber-500/50 text-xs text-slate-200 focus:outline-none focus:border-neutral-500 cursor-pointer disabled:opacity-50"
                         >
                           <option value="">🏢 Central Atelier (Unassigned)</option>
                           {availableShops.map((shop: any) => (
@@ -681,12 +681,12 @@ export default function SchoolWorkspaceClient({
                       </td>
                     <td className="p-3 font-sans">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        className={`px-2 py-0.5 rounded text-[10px] font-medium ${
                           st.status === 'DONE'
                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                             : st.status === 'RETURNED'
                             ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                            : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                            : 'bg-amber-500/20 text-neutral-400 border border-neutral-700'
                         }`}
                       >
                         {st.status}
@@ -698,7 +698,7 @@ export default function SchoolWorkspaceClient({
                           <button
                             type="button"
                             onClick={() => openEditModal(st)}
-                            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 font-bold text-[11px] transition flex items-center gap-1"
+                            className="px-2.5 py-1 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] text-neutral-300 hover:text-[#ededed] border border-neutral-700/80 font-medium text-[11px] transition flex items-center gap-1"
                             title="Edit measurements"
                           >
                             ✏️ Edit
@@ -707,7 +707,7 @@ export default function SchoolWorkspaceClient({
                           <button
                             disabled={loadingAction}
                             onClick={() => handleMarkDone(st.id)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition"
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[#ededed] font-medium text-[11px] transition"
                           >
                             ✓ Mark Done
                           </button>
@@ -717,7 +717,7 @@ export default function SchoolWorkspaceClient({
                           <button
                             disabled={loadingAction}
                             onClick={() => handleFlagReturn(st.id)}
-                            className="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold text-[11px] transition"
+                            className="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-[#ededed] border border-rose-500/40 font-medium text-[11px] transition"
                           >
                             ⚠️ Return for Fix
                           </button>
@@ -727,7 +727,7 @@ export default function SchoolWorkspaceClient({
                           <button
                             disabled={loadingAction}
                             onClick={() => handleResolveReturn(st.id)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition"
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[#ededed] font-medium text-[11px] transition"
                           >
                             ✓ Alteration Resolved
                           </button>
@@ -754,16 +754,16 @@ export default function SchoolWorkspaceClient({
       {/* Edit Student Modal */}
       {editingStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="bg-[#181818] border border-neutral-800/80 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-neutral-800/80 pb-3">
               <div>
-                <h3 className="text-base font-extrabold text-white">Edit Student Measurements</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Correct details or body dimensions for this student.</p>
+                <h3 className="text-base font-extrabold text-[#ededed]">Edit Student Measurements</h3>
+                <p className="text-xs text-neutral-400 mt-0.5">Correct details or body dimensions for this student.</p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingStudent(null)}
-                className="text-slate-400 hover:text-white text-lg p-1 transition"
+                className="text-neutral-400 hover:text-[#ededed] text-lg p-1 transition"
               >
                 ✕
               </button>
@@ -772,21 +772,21 @@ export default function SchoolWorkspaceClient({
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Student Name</label>
+                  <label className="block text-[10px] font-medium text-neutral-400 uppercase mb-1">Student Name</label>
                   <input
                     type="text"
                     required
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-neutral-700/80 text-xs text-[#ededed] focus:outline-none focus:border-neutral-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Sets Count</label>
+                  <label className="block text-[10px] font-medium text-neutral-400 uppercase mb-1">Sets Count</label>
                   <select
                     value={editSets}
                     onChange={(e) => setEditSets(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] focus:outline-none"
                   >
                     <option value={1}>1 Set</option>
                     <option value={2}>2 Sets</option>
@@ -801,63 +801,63 @@ export default function SchoolWorkspaceClient({
 
               <div className="grid grid-cols-4 gap-2.5 pt-1">
                 <div>
-                  <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Kafada</label>
+                  <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Kafada</label>
                   <input
                     type="number"
                     step="0.5"
                     required
                     value={editKafada}
                     onChange={(e) => setEditKafada(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] focus:outline-none focus:border-neutral-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Hannu</label>
+                  <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Hannu</label>
                   <input
                     type="number"
                     step="0.5"
                     required
                     value={editHannu}
                     onChange={(e) => setEditHannu(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] focus:outline-none focus:border-neutral-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Riga</label>
+                  <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Riga</label>
                   <input
                     type="number"
                     step="0.5"
                     required
                     value={editRiga}
                     onChange={(e) => setEditRiga(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] focus:outline-none focus:border-neutral-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-amber-300 uppercase mb-1">Wando</label>
+                  <label className="block text-[10px] font-medium text-neutral-200 uppercase mb-1">Wando</label>
                   <input
                     type="number"
                     step="0.5"
                     required
                     value={editWando}
                     onChange={(e) => setEditWando(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-xs text-white focus:outline-none focus:border-amber-400"
+                    className="w-full px-3 py-2 rounded-xl bg-[#121212] border border-amber-500/40 text-xs text-[#ededed] focus:outline-none focus:border-neutral-500"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-800/80">
                 <button
                   type="button"
                   onClick={() => setEditingStudent(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition"
+                  className="px-4 py-2 rounded-xl bg-[#222222] hover:bg-[#2c2c2c] text-neutral-300 text-xs font-medium transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={editLoading}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition shadow-sm disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] text-xs font-extrabold transition shadow-sm disabled:opacity-50"
                 >
                   {editLoading ? 'Saving...' : 'Save Changes'}
                 </button>

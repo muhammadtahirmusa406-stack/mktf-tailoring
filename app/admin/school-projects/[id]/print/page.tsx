@@ -1,4 +1,4 @@
-﻿import { notFound } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { createClient } from '@/utils/supabase-server';
 
 export const dynamic = 'force-dynamic';
@@ -36,24 +36,24 @@ export default async function SchoolProjectPrintManifestPage({
       {/* Top Header */}
       <div className="border-b-2 border-black pb-4 mb-6 flex justify-between items-start">
         <div>
-          <h1 className="text-2xl font-black tracking-tight">MKTF TAILORING WORKSHOP</h1>
-          <h2 className="text-lg font-bold text-gray-800 uppercase mt-0.5">{project.school_name}</h2>
+          <h1 className="text-2xl font-medium tracking-tight tracking-tight">MKTF TAILORING WORKSHOP</h1>
+          <h2 className="text-lg font-medium text-gray-800 uppercase mt-0.5">{project.school_name}</h2>
           <p className="text-xs text-gray-600 mt-1">
             Official Production, Completed Sets & Delivery Manifest Sheet
           </p>
         </div>
 
         <div className="text-right text-xs">
-          <p className="font-bold">Date Printed: {new Date().toLocaleDateString('en-GB')}</p>
+          <p className="font-medium">Date Printed: {new Date().toLocaleDateString('en-GB')}</p>
           <p className="font-mono text-gray-600">Total Records Logged: {history.length}</p>
-          <p className="font-bold text-sm mt-1">Total Sets Produced: {totalSetsCompleted}</p>
+          <p className="font-medium text-sm mt-1">Total Sets Produced: {totalSetsCompleted}</p>
         </div>
       </div>
 
       {/* Manifest Table */}
               <table className="w-full text-left text-xs border border-collapse border-black">
           <thead>
-            <tr className="bg-gray-100 border-b border-black text-[11px] uppercase font-black">
+            <tr className="bg-gray-100 border-b border-black text-[11px] uppercase font-medium tracking-tight">
               <th className="p-2 border border-black w-8 text-center">#</th>
               <th className="p-2 border border-black">Student Name</th>
               <th className="p-2 border border-black text-center w-12">Sets</th>
@@ -71,12 +71,12 @@ export default async function SchoolProjectPrintManifestPage({
 
               return (
                 <tr key={item.id} className={isAlteration ? 'bg-amber-50/80' : ''}>
-                  <td className="p-2 border border-black text-center font-bold">{idx + 1}</td>
-                  <td className="p-2 border border-black font-sans font-bold uppercase">
+                  <td className="p-2 border border-black text-center font-medium">{idx + 1}</td>
+                  <td className="p-2 border border-black font-sans font-medium uppercase">
                     <div className="flex items-center justify-between gap-1">
                       <span>{item.student_name.replace(/\[BIG\]/gi, '').trim()}</span>
                       {/\[BIG\]/i.test(item.student_name) && (
-                        <span className="px-1.5 py-0.5 border border-black text-[9px] font-black bg-gray-200 rounded tracking-wider">
+                        <span className="px-1.5 py-0.5 border border-black text-[9px] font-medium tracking-tight bg-gray-200 rounded tracking-wider">
                           [BIG / FULL FIT]
                         </span>
                       )}
@@ -90,7 +90,7 @@ export default async function SchoolProjectPrintManifestPage({
                   <td className="p-2 border border-black font-sans">
                     {isAlteration ? (
                       <div>
-                        <span className="font-bold text-rose-700 uppercase">
+                        <span className="font-medium text-rose-700 uppercase">
                           [RE-COMPLETED / ALTERATION RESOLVED]
                         </span>
                         <p className="text-[10px] text-gray-700 italic">
@@ -98,7 +98,7 @@ export default async function SchoolProjectPrintManifestPage({
                         </p>
                       </div>
                     ) : (
-                      <span className="font-bold text-emerald-800 uppercase">
+                      <span className="font-medium text-emerald-800 uppercase">
                         ✓ First Production Completed
                       </span>
                     )}
@@ -123,12 +123,12 @@ export default async function SchoolProjectPrintManifestPage({
       {/* Verification Signatures at Bottom */}
       <div className="mt-12 pt-6 border-t border-black grid grid-cols-2 gap-12 text-xs">
         <div>
-          <p className="font-bold">Tailoring Master / Production Lead:</p>
+          <p className="font-medium">Tailoring Master / Production Lead:</p>
           <div className="mt-8 border-b border-black w-48"></div>
           <p className="text-gray-500 mt-1">Signature & Stamp</p>
         </div>
         <div>
-          <p className="font-bold">School Representative / Recipient:</p>
+          <p className="font-medium">School Representative / Recipient:</p>
           <div className="mt-8 border-b border-black w-48"></div>
           <p className="text-gray-500 mt-1">Name & Signature</p>
         </div>

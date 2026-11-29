@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 
@@ -6,15 +6,15 @@ export default function OutstandingBalanceCard({ amount }: { amount: number }) {
   const [show, setShow] = useState(false);
 
   return (
-    <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between">
+    <div className="p-5 rounded-2xl bg-[#181818] border border-neutral-800/80 flex flex-col justify-between">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] uppercase font-bold text-amber-400 tracking-wider">
+        <span className="text-[10px] uppercase font-medium text-neutral-400 tracking-wider">
           Outstanding Balances
         </span>
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="p-1 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-800/80 transition"
+          className="p-1 rounded-lg text-neutral-400 hover:text-neutral-400 hover:bg-[#222222]/80 transition"
           title={show ? 'Hide balance' : 'Show balance'}
           aria-label={show ? 'Hide balance' : 'Show balance'}
         >
@@ -35,7 +35,7 @@ export default function OutstandingBalanceCard({ amount }: { amount: number }) {
       </div>
 
       <div className="my-1">
-        <p className="text-2xl font-black text-amber-400 tracking-tight">
+        <p className="text-2xl font-medium tracking-tight text-neutral-400 tracking-tight">
           {show ? `₦${amount.toLocaleString()}` : '₦ ••••••••'}
         </p>
       </div>

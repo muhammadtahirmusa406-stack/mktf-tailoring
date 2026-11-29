@@ -41,19 +41,19 @@ export default async function AdminOrdersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8 font-sans">
+    <div className="min-h-screen bg-[#121212] text-slate-100 p-4 sm:p-8 font-sans">
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Navigation Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-800/80 pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-neutral-400 text-xs font-medium uppercase tracking-wider mb-2">
               <span>⚙️</span> Master Atelier Production Pipeline
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#ededed]">
               Workshop Floor & Branch Routing
             </h1>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-neutral-400 mt-1">
               Assign garments to child shops, progress through Cutting to Pickup, and release under financial delivery gates.
             </p>
           </div>
@@ -61,20 +61,20 @@ export default async function AdminOrdersPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/admin"
-              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-bold transition"
+              className="px-3.5 py-2 rounded-xl bg-[#181818] hover:bg-[#222222] text-slate-200 border border-neutral-800/80 text-xs font-medium transition"
             >
               📊 Command Hub
             </Link>
             <Link
               href="/admin/shops"
-              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-bold transition"
+              className="px-3.5 py-2 rounded-xl bg-[#181818] hover:bg-[#222222] text-slate-200 border border-neutral-800/80 text-xs font-medium transition"
             >
               🏪 Child Shops ({shops.length})
             </Link>
             <Link
               href="/order/new"
               target="_blank"
-              className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition"
+              className="px-3.5 py-2 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] text-xs font-medium transition"
             >
               + New Intake ↗
             </Link>

@@ -18,7 +18,7 @@ export default async function AdminVendorsPage() {
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-black text-slate-900">Fabric Dealers & Design Creators</h1>
+        <h1 className="text-2xl font-medium tracking-tight text-slate-900">Fabric Dealers & Design Creators</h1>
         <p className="text-sm text-slate-500">Approve or suspend marketplace partners displaying items in the MKTF Catalogue.</p>
       </div>
 
@@ -32,10 +32,10 @@ export default async function AdminVendorsPage() {
             <div key={v.id} className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700">
+                  <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700">
                     {v.partner_type === 'fabric_dealer' ? 'Fabric Dealer' : 'Design Creator'}
                   </span>
-                  <span className={`px-2 py-0.5 rounded-md text-xs font-bold uppercase ${
+                  <span className={`px-2 py-0.5 rounded-md text-xs font-medium uppercase ${
                     v.status === 'active'
                       ? 'bg-emerald-100 text-emerald-700'
                       : v.status === 'pending'
@@ -45,7 +45,7 @@ export default async function AdminVendorsPage() {
                     {v.status}
                   </span>
                 </div>
-                <h2 className="font-bold text-slate-900 text-lg">{v.business_name}</h2>
+                <h2 className="font-medium text-slate-900 text-lg">{v.business_name}</h2>
                 <p className="text-xs text-slate-500">{v.location} • {v.phone}</p>
               </div>
 
@@ -54,7 +54,7 @@ export default async function AdminVendorsPage() {
                   <form action={setStatus}>
                     <input type="hidden" name="id" value={v.id} />
                     <input type="hidden" name="status" value="active" />
-                    <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                    <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-[#ededed] text-xs font-medium">
                       Approve Partner
                     </button>
                   </form>
@@ -63,7 +63,7 @@ export default async function AdminVendorsPage() {
                   <form action={setStatus}>
                     <input type="hidden" name="id" value={v.id} />
                     <input type="hidden" name="status" value="suspended" />
-                    <button type="submit" className="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">
+                    <button type="submit" className="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-medium">
                       Suspend
                     </button>
                   </form>
