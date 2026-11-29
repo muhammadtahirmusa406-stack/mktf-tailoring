@@ -43,10 +43,10 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-400">MKTF Marketplace</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-neutral-400">MKTF Marketplace</span>
             <h1 className="text-3xl font-semibold tracking-tight mt-1">Fabrics & Designs Catalogue</h1>
             <p className="text-sm text-neutral-400 mt-1">
-              Pick a fabric or design using its unique code (<span className="font-mono text-amber-300">FAB-XXXX</span> / <span className="font-mono text-amber-300">DSN-XXXX</span>) to attach straight to your order.
+              Pick a fabric or design using its unique code (<span className="font-mono text-neutral-200">FAB-XXXX</span> / <span className="font-mono text-neutral-200">DSN-XXXX</span>) to attach straight to your order.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -60,7 +60,7 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
             )}
             <Link
               href="/vendor/apply"
-              className="px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 text-xs font-bold whitespace-nowrap"
+              className="px-4 py-2.5 rounded-xl bg-[#222222] border border-neutral-700/80 text-neutral-200 hover:bg-[#2c2c2c] text-xs font-bold whitespace-nowrap"
             >
               + Become a Fabric Dealer / Design Creator
             </Link>
@@ -80,7 +80,7 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
                 type="button"
                 onClick={() => setTab(t.id as any)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-                  tab === t.id ? 'bg-amber-500 text-neutral-950' : 'bg-[#121212] text-neutral-300 hover:bg-[#222222]'
+                  tab === t.id ? 'bg-[#ededed] text-[#121212]' : 'bg-[#121212] text-neutral-300 hover:bg-[#222222]'
                 }`}
               >
                 {t.label}
@@ -92,7 +92,7 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by code (e.g. FAB-0001), fabric, or dealer..."
-            className="sm:w-80 px-4 py-2 rounded-xl bg-[#121212] border border-neutral-800/80 text-sm text-white focus:outline-none focus:border-amber-400"
+            className="sm:w-80 px-4 py-2 rounded-xl bg-[#121212] border border-neutral-800/80 text-sm text-white focus:outline-none focus:border-neutral-500"
           />
         </div>
 
@@ -107,7 +107,7 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
               <div key={item.id} className="bg-[#181818] border border-neutral-800/80 rounded-2xl overflow-hidden flex flex-col">
                 <div className="relative bg-[#121212]" style={{ height: density.imageHeight }}>
                   <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#121212]/90 border border-amber-400/60 text-amber-300 font-mono text-xs font-semibold tracking-tight tracking-wider">
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#121212]/90 border border-amber-400/60 text-neutral-200 font-mono text-xs font-semibold tracking-tight tracking-wider">
                     {item.item_code}
                   </span>
                   {!item.is_available && (
@@ -119,8 +119,8 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div>
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-amber-400 font-bold uppercase">{item.category}</span>
-                      <span className="flex items-center gap-1.5 text-neutral-300 font-semibold">{item.vendor_partners?.logo_url && <img src={item.vendor_partners.logo_url} alt={item.vendor_partners.business_name} className="w-5 h-5 rounded-full object-cover border border-amber-400/40" />}<span>{item.vendor_partners?.business_name || 'MKTF Partner'}</span></span>
+                      <span className="text-neutral-400 font-bold uppercase">{item.category}</span>
+                      <span className="flex items-center gap-1.5 text-neutral-300 font-semibold">{item.vendor_partners?.logo_url && <img src={item.vendor_partners.logo_url} alt={item.vendor_partners.business_name} className="w-5 h-5 rounded-full object-cover border border-neutral-700" />}<span>{item.vendor_partners?.business_name || 'MKTF Partner'}</span></span>
                     </div>
                     <h2 className="font-bold text-white text-base mt-1">{item.title}</h2>
                     {item.description && <p className="text-xs text-neutral-400 mt-1 line-clamp-2">{item.description}</p>}
