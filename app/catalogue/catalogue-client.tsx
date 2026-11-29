@@ -17,7 +17,7 @@ type CatalogueItem = {
   vendor_partners?: { business_name: string; location: string; logo_url?: string | null } | null;
 };
 
-export default function CatalogueClient({ items }: { items: CatalogueItem[] }) {
+export default function CatalogueClient({ items, returnDashboardUrl, returnDashboardLabel }: { items: CatalogueItem[]; returnDashboardUrl?: string | null; returnDashboardLabel?: string }) {
   const [tab, setTab] = useState<'all' | 'fabric' | 'design'>('all');
   const [query, setQuery] = useState('');
 
@@ -46,12 +46,22 @@ export default function CatalogueClient({ items }: { items: CatalogueItem[] }) {
               Pick a fabric or design using its unique code (<span className="font-mono text-amber-300">FAB-XXXX</span> / <span className="font-mono text-amber-300">DSN-XXXX</span>) to attach straight to your order.
             </p>
           </div>
-          <Link
-            href="/vendor/apply"
-            className="px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 text-xs font-bold whitespace-nowrap"
-          >
-            + Become a Fabric Dealer / Design Creator
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {returnDashboardUrl && (
+              <Link
+                href={returnDashboardUrl}
+                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold whitespace-nowrap transition"
+              >
+                ← {returnDashboardLabel || 'Return to Dashboard'}
+              </Link>
+            )}
+            <Link
+              href="/vendor/apply"
+              className="px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 text-xs font-bold whitespace-nowrap"
+            >
+              + Become a Fabric Dealer / Design Creator
+            </Link>
+          </div>
         </div>
 
         {/* Filters */}

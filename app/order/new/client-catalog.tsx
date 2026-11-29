@@ -59,18 +59,29 @@ interface OrderCatalogClientProps {
   initialStyles?: any[] | null;
   initialDesigns?: any[] | null;
   initialStyleMeasurements?: any[] | null;
+  initialFabrics?: any[] | null;
+  preselectedFabricCode?: string | null;
 }
 export default function OrderCatalogClient({
   initialStyles = [],
   initialDesigns = [],
   initialStyleMeasurements = [],
+  initialFabrics = [],
+  preselectedFabricCode = null,
 }: OrderCatalogClientProps) {
   const router = useRouter();
   const styles = Array.isArray(initialStyles) ? initialStyles : [];
   const designs = Array.isArray(initialDesigns) ? initialDesigns : [];
   const allStyleMeasurements = Array.isArray(initialStyleMeasurements) ? initialStyleMeasurements : [];
 
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+  const vendorFabrics = Array.isArray(initialFabrics) ? initialFabrics : [];
+  const matchedFabric = preselectedFabricCode
+    ? vendorFabrics.find((f: any) => (f.item_code || '').toLowerCase() === preselectedFabricCode.toLowerCase()) || null
+    : null;
+
+  const [currentStep, setCurrentStep] = useState<0 | 1 | 2 | 3 | 4>(matchedFabric ? 1 : 0);
+  const [selectedFabric, setSelectedFabric] = useState<any>(matchedFabric);
+  const [fabricSearch, setFabricSearch] = useState('');
 
   const [selectedStyle, setSelectedStyle] = useState<any>(null);
   const [selectedDesign, setSelectedDesign] = useState<any>(null);
@@ -136,7 +147,7 @@ export default function OrderCatalogClient({
         handleProceedToStep2();
       } else if (e.key === 'ArrowLeft' && currentStep > 1) {
         e.preventDefault();
-        setCurrentStep((s) => (s === 4 ? 3 : s === 3 ? 2 : 1));
+        setCurrentStep((s) => (s === 4 ? 3 : s === 3 ? 2 : s === 2 ? 1 : 0));
       }
     };
     window.addEventListener('keydown', onStepKeys);
@@ -497,6 +508,7 @@ export default function OrderCatalogClient({
             Bespoke Intake • Step {currentStep} of 4
           </span>
           <h1 style={{ margin: '4px 0 0', fontSize: '1.6rem', fontWeight: 900, color: '#0f172a' }}>
+            {currentStep === 0 && 'Choose Your Fabric'}
             {currentStep === 1 && 'Select Style & Artwork'}
             {currentStep === 2 && 'Your Measurements'}
             {currentStep === 3 && 'Finishing Preferences'}
@@ -527,6 +539,175 @@ export default function OrderCatalogClient({
           ))}
         </div>
       </div>
+
+      {/* ==================== STEP 0: CHOOSE VENDOR FABRIC ==================== */}
+      {currentStep === 0 && (
+        <section style={{ padding: '24px', border: '1px solid #e2e8f0', borderRadius: '16px', background: '#ffffff', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
+            <div>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                STEP 1 OF 5 • MKTF FABRIC MARKETPLACE
+              </span>
+              <h2 style={{ margin: '4px 0 0', fontSize: '1.3rem', fontWeight: 900, color: '#0f172a' }}>
+                Select a Fabric from Our Verified Dealers
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: '#64748b' }}>
+                Pick a material below to attach its code to your order, or continue if you are bringing your own fabric.
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <input
+                type="text"
+                value={fabricSearch}
+                onChange={(e) => setFabricSearch(e.target.value)}
+                placeholder="Search fabric, code (FAB-0001), or dealer..."
+                style={{ padding: '10px 14px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.86rem', minWidth: '240px' }}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedFabric(null);
+                  setCurrentStep(1);
+                }}
+                style={{
+                  padding: '10px 16px',
+                  borderRadius: '10px',
+                  border: '1px solid #cbd5e1',
+                  background: '#f8fafc',
+                  color: '#0f172a',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                }}
+              >
+                I&apos;ll Bring My Own Fabric →
+              </button>
+            </div>
+          </div>
+
+          {vendorFabrics.length === 0 ? (
+            <div style={{ padding: '36px 20px', textAlign: 'center', border: '1px dashed #cbd5e1', borderRadius: '12px', color: '#64748b' }}>
+              <p style={{ margin: '0 0 14px', fontSize: '0.92rem' }}>No vendor fabrics are listed yet. You can proceed straight to selecting your sewing style and design.</p>
+              <button
+                type="button"
+                onClick={() => setCurrentStep(1)}
+                style={{ padding: '11px 22px', borderRadius: '10px', border: 'none', background: '#0f172a', color: '#ffffff', fontWeight: 800, cursor: 'pointer' }}
+              >
+                Continue to Style &amp; Design →
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '16px' }}>
+              {vendorFabrics
+                .filter((f: any) => {
+                  const q = fabricSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    (f.title || '').toLowerCase().includes(q) ||
+                    (f.item_code || '').toLowerCase().includes(q) ||
+                    (f.category || '').toLowerCase().includes(q) ||
+                    (f.vendor_partners?.business_name || '').toLowerCase().includes(q)
+                  );
+                })
+                .map((fab: any) => {
+                  const isPicked = selectedFabric?.id === fab.id;
+                  return (
+                    <div
+                      key={fab.id}
+                      style={{
+                        border: isPicked ? '2px solid #d97706' : '1px solid #e2e8f0',
+                        borderRadius: '14px',
+                        overflow: 'hidden',
+                        background: '#ffffff',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        boxShadow: isPicked ? '0 6px 18px rgba(217,119,6,0.16)' : '0 2px 6px rgba(0,0,0,0.03)',
+                      }}
+                    >
+                      <div style={{ position: 'relative', height: '190px', background: '#0f172a' }}>
+                        <img src={fab.image_url} alt={fab.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <span style={{ position: 'absolute', top: '10px', left: '10px', padding: '4px 8px', borderRadius: '6px', background: 'rgba(15,23,42,0.9)', color: '#fcd34d', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 800 }}>
+                          {fab.item_code}
+                        </span>
+                      </div>
+                      <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
+                        <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase' }}>{fab.category}</div>
+                        <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.96rem' }}>{fab.title}</div>
+                        <div style={{ fontSize: '1rem', fontWeight: 900, color: '#059669' }}>
+                          ₦{Number(fab.price_ngn || 0).toLocaleString()}{' '}
+                          <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#64748b' }}>/ {(fab.unit_label || 'yard').replace('per ', '')}</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', color: '#475569', marginTop: '2px' }}>
+                          {fab.vendor_partners?.logo_url && (
+                            <img
+                              src={fab.vendor_partners.logo_url}
+                              alt={fab.vendor_partners.business_name}
+                              style={{ width: '20px', height: '20px', borderRadius: '9999px', objectFit: 'cover', border: '1px solid #cbd5e1' }}
+                            />
+                          )}
+                          <span style={{ fontWeight: 600 }}>{fab.vendor_partners?.business_name || 'MKTF Partner'}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedFabric(fab);
+                            setCustomDesignNotes((prev) =>
+                              prev.includes(fab.item_code)
+                                ? prev
+                                : `Selected Fabric: ${fab.title} (${fab.item_code}) - ₦${Number(fab.price_ngn || 0).toLocaleString()}/yard${prev ? `\n${prev}` : ''}`
+                            );
+                            setCurrentStep(1);
+                          }}
+                          style={{
+                            marginTop: 'auto',
+                            padding: '10px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            background: '#0f172a',
+                            color: '#ffffff',
+                            fontWeight: 800,
+                            fontSize: '0.84rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Select Fabric &amp; Continue →
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Selected Fabric Banner on Step 1+ */}
+      {currentStep >= 1 && (
+        <div style={{ marginBottom: '18px', padding: '12px 16px', borderRadius: '12px', background: '#fffbeb', border: '1px solid #fde68a', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {selectedFabric?.image_url && (
+              <img src={selectedFabric.image_url} alt={selectedFabric.title} style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }} />
+            )}
+            <div style={{ fontSize: '0.86rem', color: '#0f172a' }}>
+              {selectedFabric ? (
+                <>
+                  <strong>Selected Fabric:</strong> {selectedFabric.title}{' '}
+                  <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#b45309' }}>({selectedFabric.item_code})</span> • ₦{Number(selectedFabric.price_ngn || 0).toLocaleString()}/yard
+                </>
+              ) : (
+                <span><strong>Fabric:</strong> Bringing My Own Fabric</span>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCurrentStep(0)}
+            style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #f59e0b', background: '#ffffff', color: '#92400e', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}
+          >
+            ← Change Fabric
+          </button>
+        </div>
+      )}
 
       {/* ==================== STEP 1: CATALOG & STICKY SUMMARY ==================== */}
       {currentStep === 1 && (
