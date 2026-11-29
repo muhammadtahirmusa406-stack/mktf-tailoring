@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { getGridDensity } from '@/lib/ui/grid-density';
 import {
   uploadMarketplaceItemAction,
   toggleItemAvailabilityAction,
@@ -70,6 +71,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
     if (activeCategory === 'All') return initialItems;
     return initialItems.filter((i) => i.category === activeCategory);
   }, [initialItems, activeCategory]);
+
+  const density = getGridDensity(visibleItems.length);
 
   const allVisibleSelected =
     visibleItems.length > 0 && visibleItems.every((i) => selectedIds.includes(i.id));
@@ -486,7 +489,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                   No items uploaded yet. Use the uploader to publish your first {isFabric ? 'fabric' : 'design'}.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 select-none">
+                <div className="grid select-none" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${density.minCardWidth}, 1fr))`, gap: density.gap }}>
                   {visibleItems.map((item) => {
                     const isSelected = selectedIds.includes(item.id);
                     return (
@@ -511,8 +514,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                             : 'border border-slate-800 hover:border-slate-700'
                         }`}
                       >
-                        <div className="relative h-52 bg-slate-950">
-                          <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+                        <div className="relative bg-slate-950" style={{ height: density.imageHeight }}>
+                          <img src={item.image_url} alt={item.title} loading="lazy" className="w-full h-full object-cover" />
 
                           {/* Selection Checkbox (always clickable on PC, auto-shown in selectionMode) */}
                           <button

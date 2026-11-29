@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { getGridDensity } from '@/lib/ui/grid-density';
 
 type CatalogueItem = {
   id: string;
@@ -34,6 +35,8 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
       );
     });
   }, [items, tab, query]);
+
+  const density = getGridDensity(filtered.length);
 
   return (
     <div className="min-h-screen bg-slate-950 text-white p-4 md:p-8">
@@ -99,10 +102,10 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
             No matching fabrics or designs found yet.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${density.minCardWidth}, 1fr))`, gap: density.gap }}>
             {filtered.map((item) => (
               <div key={item.id} className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-                <div className="relative h-60 bg-slate-950">
+                <div className="relative bg-slate-950" style={{ height: density.imageHeight }}>
                   <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
                   <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-950/90 border border-amber-400/60 text-amber-300 font-mono text-xs font-black tracking-wider">
                     {item.item_code}

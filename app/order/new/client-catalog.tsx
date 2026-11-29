@@ -4,6 +4,7 @@ import Image from 'next/image';
 
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { getGridDensity } from '@/lib/ui/grid-density';
 import { createNewOrderAction, checkReturningCustomerAction, getAtelierSettingsAction, submitOrderWithReceiptAction, submitCustomDesignQuoteAction } from './actions';
 
 async function compressImageForUpload(file: File, maxDim = 1400, quality = 0.82): Promise<File> {
@@ -569,12 +570,12 @@ export default function OrderCatalogClient({
             return (a.item_code || '').localeCompare(b.item_code || '');
           });
 
-        // Auto-compact sizing when there are many fabrics for effortless scrolling
-        const isDense = filteredFabrics.length > 20;
-        const isCompact = filteredFabrics.length > 8 && !isDense;
-        const gridMinWidth = isDense ? '155px' : isCompact ? '185px' : '230px';
-        const imgHeight = isDense ? '125px' : isCompact ? '150px' : '190px';
-        const cardPadding = isDense ? '9px' : isCompact ? '11px' : '14px';
+        // Shared bounded auto-compact sizing (never shrinks below readable floor)
+        const density = getGridDensity(filteredFabrics.length);
+        const isDense = density.isDense;
+        const gridMinWidth = density.minCardWidth;
+        const imgHeight = density.imageHeight;
+        const cardPadding = density.cardPadding;
 
         return (
           <section style={{ padding: '24px', border: '1px solid #e2e8f0', borderRadius: '16px', background: '#ffffff', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
