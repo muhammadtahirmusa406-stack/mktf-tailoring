@@ -150,3 +150,52 @@ export async function deleteMarketplaceItemAction(itemId: string) {
   revalidatePath('/catalogue');
   return { success: true };
 }
+
+export async function uploadVendorLogoAction(
+  formData: FormData
+): Promise<{ success: boolean; logoUrl?: string; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: 'Not authenticated.' };
+
+  const { data: vendor } = await supabase
+    .from('vendor_partners')
+    .select('id')
+    .eq('owner_profile_id', user.id)
+    .maybeSingle();
+
+  if (!vendor) return { success: false, error: 'Vendor profile not found.' };
+
+  const file = formData.get('logo') as File | null;
+  if (!file || file.size === 0) {
+    return { success: false, error: 'Please select a logo image.' };
+  }
+
+  const fileExt = file.name.split('.').pop() || 'png';
+  const filePath = `vendors/${vendor.id}/logo-${Date.now()}.${fileExt}`;
+
+  const { data: uploadData, error: uploadError } = await supabase.storage
+    .from('catalog')
+    .upload(filePath, file, { upsert: true });
+
+  if (uploadError || !uploadData) {
+    return { success: false, error: `Logo upload failed: ${uploadError?.message || 'Unknown error'}` };
+  }
+
+  const { data: { publicUrl } } = supabase.storage.from('catalog').getPublicUrl(uploadData.path);
+
+  const { error: updateError } = await supabase
+    .from('vendor_partners')
+    .update({ logo_url: publicUrl })
+    .eq('id', vendor.id);
+
+  if (updateError) {
+    return { success: false, error: updateError.message };
+  }
+
+  revalidatePath('/vendor/dashboard');
+  revalidatePath('/catalogue');
+  revalidatePath('/admin/shops');
+  return { success: true, logoUrl: publicUrl };
+}

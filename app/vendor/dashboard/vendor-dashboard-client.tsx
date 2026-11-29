@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   uploadMarketplaceItemAction,
   toggleItemAvailabilityAction,
   deleteMarketplaceItemAction,
+  uploadVendorLogoAction,
 } from '../actions';
 
 type Vendor = {
@@ -14,6 +15,7 @@ type Vendor = {
   partner_type: 'fabric_dealer' | 'design_creator';
   status: 'pending' | 'active' | 'suspended';
   location: string;
+  logo_url?: string | null;
 };
 
 type Item = {
@@ -34,11 +36,37 @@ const DESIGN_CATEGORIES = ['Kaftan', 'Agbada', 'Babban Riga', 'Senator Wear', 'T
 export default function VendorDashboardClient({ vendor, items: initialItems }: { vendor: Vendor; items: Item[] }) {
   const isFabric = vendor.partner_type === 'fabric_dealer';
   const categories = isFabric ? FABRIC_CATEGORIES : DESIGN_CATEGORIES;
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [logoUrl, setLogoUrl] = useState<string | null>(vendor.logo_url || null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [selectedCount, setSelectedCount] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const initials = vendor.business_name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('');
+
+  async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    setMessage(null);
+    const fd = new FormData();
+    fd.set('logo', file);
+    const res = await uploadVendorLogoAction(fd);
+    setUploadingLogo(false);
+    if (!res.success) {
+      setMessage({ type: 'err', text: res.error || 'Logo upload failed.' });
+      return;
+    }
+    if (res.logoUrl) setLogoUrl(res.logoUrl);
+    setMessage({ type: 'ok', text: 'Brand logo updated across MKTF!' });
+  }
 
   async function handleUpload(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -86,39 +114,96 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white p-4 md:p-8">
-      <div className="max-w-6xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-6">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                {isFabric ? 'Fabric Dealer' : 'Design Creator'}
-              </span>
-              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
-                vendor.status === 'active'
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                  : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-              }`}>
-                {vendor.status}
-              </span>
+    <div className="min-h-screen bg-slate-950 text-white">
+      {/* Clean Vendor-Only Top Navbar */}
+      <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-slate-800">
+        <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={vendor.business_name}
+                className="w-9 h-9 rounded-xl object-cover border border-amber-400/40 bg-slate-900 shrink-0"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">
+                {initials || 'MK'}
+              </div>
+            )}
+            <div className="truncate">
+              <div className="text-sm font-black text-white truncate">{vendor.business_name}</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                MKTF {isFabric ? 'Fabric Dealer' : 'Design Creator'} Portal
+              </div>
             </div>
-            <h1 className="text-2xl font-black">{vendor.business_name}</h1>
-            <p className="text-xs text-slate-400">{vendor.location}</p>
           </div>
-          <div className="flex items-center gap-3">
+
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/catalogue"
-              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition"
+              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition"
             >
-              View Public Catalogue →
+              Public Catalogue →
             </Link>
             <Link
               href="/auth/signout?next=/login"
-              className="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs font-bold text-rose-300 transition"
+              className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs font-bold text-rose-300 transition"
             >
               Sign Out
             </Link>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-6xl mx-auto p-4 md:p-8 space-y-8">
+        {/* Brand Identity & Logo Card */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 bg-slate-900 border border-slate-800 rounded-2xl p-6">
+          <div className="flex items-center gap-4">
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={vendor.business_name}
+                className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-400/50 bg-slate-950 shadow-lg shrink-0"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 font-black text-xl flex items-center justify-center shadow-lg shrink-0">
+                {initials || 'MK'}
+              </div>
+            )}
+            <div>
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                  {isFabric ? 'Fabric Dealer' : 'Design Creator'}
+                </span>
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
+                  vendor.status === 'active'
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                }`}>
+                  {vendor.status}
+                </span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-black">{vendor.business_name}</h1>
+              <p className="text-xs text-slate-400">{vendor.location}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <input
+              ref={logoInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleLogoChange}
+            />
+            <button
+              type="button"
+              disabled={uploadingLogo}
+              onClick={() => logoInputRef.current?.click()}
+              className="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-bold transition disabled:opacity-50"
+            >
+              {uploadingLogo ? 'Uploading Logo...' : logoUrl ? 'Change Brand Logo' : '+ Upload Brand Logo'}
+            </button>
           </div>
         </div>
 

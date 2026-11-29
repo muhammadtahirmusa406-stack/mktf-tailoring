@@ -14,7 +14,7 @@ type CatalogueItem = {
   image_url: string;
   description: string | null;
   is_available: boolean;
-  vendor_partners?: { business_name: string; location: string } | null;
+  vendor_partners?: { business_name: string; location: string; logo_url?: string | null } | null;
 };
 
 export default function CatalogueClient({ items }: { items: CatalogueItem[] }) {
@@ -107,7 +107,7 @@ export default function CatalogueClient({ items }: { items: CatalogueItem[] }) {
                   <div>
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-amber-400 font-bold uppercase">{item.category}</span>
-                      <span className="text-slate-400">{item.vendor_partners?.business_name || 'MKTF Partner'}</span>
+                      <span className="flex items-center gap-1.5 text-slate-300 font-semibold">{item.vendor_partners?.logo_url && <img src={item.vendor_partners.logo_url} alt={item.vendor_partners.business_name} className="w-5 h-5 rounded-full object-cover border border-amber-400/40" />}<span>{item.vendor_partners?.business_name || 'MKTF Partner'}</span></span>
                     </div>
                     <h2 className="font-bold text-white text-base mt-1">{item.title}</h2>
                     {item.description && <p className="text-xs text-slate-400 mt-1 line-clamp-2">{item.description}</p>}

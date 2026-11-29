@@ -220,6 +220,8 @@ export default function Navbar({ role }: { role?: string }) {
     { href: '/staff/branch-floor', label: 'Artisan Floor', icon: '🧵' },
   ];
 
+  if (pathname?.startsWith('/vendor')) return null;
+
   return (
     <>
       <header className="bg-slate-950 border-b border-slate-800 text-white sticky top-0 z-50 shadow-md">

@@ -45,7 +45,7 @@ export default async function AdminShopsPage({
       .order('created_at', { ascending: false }),
     supabase
       .from('vendor_partners')
-      .select('id, owner_profile_id, business_name, partner_type, phone, location, status, created_at')
+      .select('id, owner_profile_id, business_name, partner_type, phone, location, status, logo_url, created_at')
       .order('created_at', { ascending: false }),
   ]);
 
@@ -485,7 +485,7 @@ export default async function AdminShopsPage({
                       >
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                            <strong style={{ fontSize: '1.2rem', color: '#0f172a' }}>{v.business_name}</strong>
+                            {v.logo_url && <img src={v.logo_url} alt={v.business_name} style={{ width: '36px', height: '36px', borderRadius: '10px', objectFit: 'cover', border: '1px solid #cbd5e1' }} />}<strong style={{ fontSize: '1.2rem', color: '#0f172a' }}>{v.business_name}</strong>
                             <span
                               style={{
                                 fontSize: '0.72rem',
@@ -593,7 +593,7 @@ export default async function AdminShopsPage({
                       >
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                            <strong style={{ fontSize: '1.15rem', color: '#0f172a' }}>{v.business_name}</strong>
+                            {v.logo_url && <img src={v.logo_url} alt={v.business_name} style={{ width: '36px', height: '36px', borderRadius: '10px', objectFit: 'cover', border: '1px solid #cbd5e1' }} />}<strong style={{ fontSize: '1.15rem', color: '#0f172a' }}>{v.business_name}</strong>
                             <span
                               style={{
                                 fontSize: '0.72rem',

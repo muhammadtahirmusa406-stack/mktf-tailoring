@@ -12,7 +12,7 @@ export default async function VendorDashboardPage() {
 
   const { data: vendor } = await supabase
     .from('vendor_partners')
-    .select('id, business_name, partner_type, status, location')
+    .select('id, business_name, partner_type, status, location, logo_url')
     .eq('owner_profile_id', user.id)
     .maybeSingle();
 
