@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
-type ShortcutCategory = 'All' | 'Customer' | 'Branch Staff' | 'Master Admin' | 'Mobile (Android & iOS)';
+type ShortcutCategory = 'All' | 'Customer' | 'Vendor' | 'Branch Staff' | 'Master Admin' | 'Mobile (Android & iOS)';
 
 interface ShortcutEntry {
   id: string;
@@ -20,23 +20,15 @@ const KEYMAP_ENTRIES: ShortcutEntry[] = [
     id: 'cust-enter-name',
     category: 'Customer',
     action: 'Jump Name → Phone → Measurements',
-    description: 'Press Enter inside Full Name to focus Phone Number, or inside Phone Number to continue to Measurements.',
+    description: 'Press Enter inside Full Name to focus Phone Number, or inside Phone Number to continue.',
     keys: ['Enter'],
     platform: 'Both',
   },
   {
-    id: 'cust-alt-steps',
-    category: 'Customer',
-    action: 'Previous / Next Order Step',
-    description: 'Move backward or forward between Step 1 (Design), Step 2 (Measurements), and Step 3 (Payment).',
-    keys: ['Alt', '← / →'],
-    platform: 'PC',
-  },
-  {
     id: 'cust-track-search',
     category: 'Customer',
-    action: 'Focus Order Reference / Search Bar',
-    description: 'Focus the tracking lookup or search input on the current page immediately.',
+    action: 'Focus Search / Order Tracking Bar',
+    description: 'Focus the fabric search, catalogue search, or tracking lookup input immediately.',
     keys: ['/'],
     platform: 'PC',
   },
@@ -44,9 +36,19 @@ const KEYMAP_ENTRIES: ShortcutEntry[] = [
     id: 'cust-submit-chat',
     category: 'Customer',
     action: 'Send Negotiation or Support Message',
-    description: 'Submit multi-line price counter-offers or Atelier Concierge messages without leaving the keyboard.',
-    keys: ['Ctrl', 'Enter'],
+    description: 'Submit multi-line price counter-offers or Atelier messages from the keyboard.',
+    keys: ['Ctrl / ⌘', 'Enter'],
     platform: 'PC',
+  },
+
+  // Vendor Shortcuts
+  {
+    id: 'vendor-bulk-select',
+    category: 'Vendor',
+    action: 'Multi-Select Catalogue Items',
+    description: 'Ctrl/⌘+Click cards on PC or long-press on Android/iPhone to bulk mark sold out or delete.',
+    keys: ['Ctrl / ⌘', 'Click'],
+    platform: 'Both',
   },
 
   // Branch Staff Shortcuts
@@ -55,15 +57,15 @@ const KEYMAP_ENTRIES: ShortcutEntry[] = [
     category: 'Branch Staff',
     action: 'Switch Floor Queue / School Projects',
     description: 'Jump directly between Active Floor Queue (Alt+1) and School Projects (Alt+2).',
-    keys: ['Alt', '1 .. 2'],
+    keys: ['Alt / ⌥', '1 .. 2'],
     platform: 'PC',
   },
   {
     id: 'staff-quick-search',
     category: 'Branch Staff',
     action: 'Quick Search Assigned Orders',
-    description: 'Jump straight to the order reference / customer filter input on the workshop floor.',
-    keys: ['Ctrl', 'K'],
+    description: 'Jump straight to the order reference or customer filter input on the workshop floor.',
+    keys: ['Ctrl / ⌘', 'K'],
     platform: 'PC',
   },
 
@@ -72,31 +74,31 @@ const KEYMAP_ENTRIES: ShortcutEntry[] = [
     id: 'admin-rail-nav',
     category: 'Master Admin',
     action: 'Switch Admin Workspace Modules',
-    description: 'Alt+1 Dashboard, Alt+2 Orders, Alt+3 Support Inbox, Alt+4 School Projects, Alt+5 Child Shops, Alt+6 Catalog, Alt+7 Artisan Floor.',
-    keys: ['Alt', '1 .. 7'],
+    description: 'Alt+1 Dashboard, Alt+2 Orders, Alt+3 Support, Alt+4 School Projects, Alt+5 Child Shops, Alt+6 Catalog, Alt+7 Artisan Floor.',
+    keys: ['Alt / ⌥', '1 .. 7'],
     platform: 'PC',
   },
   {
     id: 'admin-save-form',
     category: 'Master Admin',
-    action: 'Save Active Form / Pricing / Project',
-    description: 'Triggers the primary Save / Update action on the active admin form instead of browser Save Page.',
-    keys: ['Ctrl', 'S'],
+    action: 'Save Active Form / Pricing / Upload',
+    description: 'Triggers the primary Save / Publish action on the active form instead of browser Save Page.',
+    keys: ['Ctrl / ⌘', 'S'],
     platform: 'PC',
   },
   {
     id: 'admin-keymap',
     category: 'Master Admin',
-    action: 'Open Keymap & Shortcuts Cheatsheet',
-    description: 'Opens this searchable PyCharm-style shortcut reference from any screen.',
+    action: 'Open Keymap Reference',
+    description: 'Opens or closes this searchable shortcut reference from any screen on PC/Mac.',
     keys: ['?'],
     platform: 'PC',
   },
   {
     id: 'global-esc',
     category: 'Master Admin',
-    action: 'Close Active Modal / Lightbox / Drawer',
-    description: 'Dismisses open zoom previews, confirmation modals, or this keymap window.',
+    action: 'Close Active Modal / Lightbox / Preview',
+    description: 'Dismisses open full-screen previews, modals, or this keymap window.',
     keys: ['Esc'],
     platform: 'PC',
   },
@@ -106,8 +108,8 @@ const KEYMAP_ENTRIES: ShortcutEntry[] = [
     id: 'mobile-tel-pad',
     category: 'Mobile (Android & iOS)',
     action: 'Auto Numeric Dialpad on Phone Fields',
-    description: 'Automatically opens the large 0–9 phone keypad on Android & iPhone with a Next key.',
-    keys: ['Phone Dialpad', 'Next'],
+    description: 'Automatically opens the 0–9 phone keypad on Android & iPhone with a Next key.',
+    keys: ['Phone Dialpad'],
     platform: 'Mobile',
   },
   {
@@ -115,14 +117,14 @@ const KEYMAP_ENTRIES: ShortcutEntry[] = [
     category: 'Mobile (Android & iOS)',
     action: 'Auto Decimal Keypad on Prices & Quotes',
     description: 'Opens numeric keypad for Naira amounts, counter-offers, and garment counts.',
-    keys: ['123 Keypad', 'Next'],
+    keys: ['123 Keypad'],
     platform: 'Mobile',
   },
   {
     id: 'mobile-search-key',
     category: 'Mobile (Android & iOS)',
     action: 'Native Search / Go Return Key',
-    description: 'Converts the Android/iOS keyboard Return button into a blue Search/Go action on Order Tracking.',
+    description: 'Converts the Android/iOS keyboard Return button into a Search/Go action on lookup bars.',
     keys: ['Keyboard Search'],
     platform: 'Mobile',
   },
@@ -141,9 +143,37 @@ export default function KeyboardAndTouchManager() {
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState<ShortcutCategory>('All');
 
-  // Enhance Android & iPhone virtual keyboards automatically across all inputs
+  // 1. Enhance Android & iPhone virtual keyboards AND attach hover-only PC/Mac shortcut tooltips
   useEffect(() => {
-    const enhanceInputs = () => {
+    const isDesktopHover =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    const isMac =
+      typeof navigator !== 'undefined' &&
+      /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
+
+    const modKey = isMac ? '⌘' : 'Ctrl+';
+    const altKey = isMac ? '⌥' : 'Alt+';
+
+    const adminRouteShortcuts: Record<string, string> = {
+      '/admin': `${altKey}1`,
+      '/admin/orders': `${altKey}2`,
+      '/admin/support': `${altKey}3`,
+      '/admin/school-projects': `${altKey}4`,
+      '/admin/shops': `${altKey}5`,
+      '/admin/catalog': `${altKey}6`,
+      '/staff/branch-floor': `${altKey}7`,
+    };
+
+    const staffRouteShortcuts: Record<string, string> = {
+      '/staff/branch-floor': `${altKey}1`,
+      '/staff/school-projects': `${altKey}2`,
+    };
+
+    const enhanceDom = () => {
+      // Mobile virtual keyboard ergonomics (Android & iOS)
       const inputs = document.querySelectorAll<HTMLInputElement>('input');
       inputs.forEach((inp) => {
         const type = (inp.getAttribute('type') || 'text').toLowerCase();
@@ -165,31 +195,68 @@ export default function KeyboardAndTouchManager() {
           combined.includes('track')
         ) {
           if (!inp.hasAttribute('enterkeyhint')) inp.setAttribute('enterkeyhint', 'search');
+          if (isDesktopHover && !inp.getAttribute('title')) {
+            inp.setAttribute('title', `Search (/ or ${modKey}K)`);
+          }
         } else if (type === 'text' || type === 'email') {
           if (!inp.hasAttribute('enterkeyhint')) inp.setAttribute('enterkeyhint', 'next');
         }
       });
+
+      // Hover-only tooltips on PC/Mac (never shown on phones or inline next to labels)
+      if (!isDesktopHover) return;
+
+      document
+        .querySelectorAll<HTMLElement>('[data-modal-close], [aria-label="Close"], [aria-label="Close modal"], [aria-label="Close preview"]')
+        .forEach((el) => {
+          if (!el.getAttribute('title')) {
+            el.setAttribute('title', 'Close (Esc)');
+          }
+        });
+
+      document.querySelectorAll<HTMLButtonElement>('main form button[type="submit"]').forEach((btn) => {
+        if (!btn.getAttribute('title')) {
+          btn.setAttribute('title', `Save / Submit (${modKey}S)`);
+        }
+      });
+
+      const routeMap = pathname.startsWith('/admin')
+        ? adminRouteShortcuts
+        : pathname.startsWith('/staff') || pathname.startsWith('/shop')
+        ? staffRouteShortcuts
+        : null;
+
+      if (routeMap) {
+        document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
+          const href = a.getAttribute('href') || '';
+          const shortcut = routeMap[href];
+          if (shortcut && !a.getAttribute('title')) {
+            const label = (a.textContent || '').trim();
+            a.setAttribute('title', label ? `${label} (${shortcut})` : shortcut);
+          }
+        });
+      }
     };
 
-    enhanceInputs();
-    const observer = new MutationObserver(() => enhanceInputs());
+    enhanceDom();
+    const observer = new MutationObserver(() => enhanceDom());
     observer.observe(document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [pathname]);
 
-  // Listen for custom open event from Admin Sidebar Rail
+  // 2. Listen for custom open event from Admin Sidebar Rail
   useEffect(() => {
     const openHandler = () => setIsOpen(true);
     window.addEventListener('mktf:open-keymap', openHandler);
     return () => window.removeEventListener('mktf:open-keymap', openHandler);
   }, []);
 
-  // Global PC keyboard shortcuts (conflict-free)
+  // 3. Global PC & Mac keyboard shortcuts (conflict-free)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const typing = isTypingTarget(e.target);
 
-      // 1. Esc closes Keymap dialog or any open modal/lightbox
+      // Esc closes Keymap dialog or any open modal/lightbox
       if (e.key === 'Escape') {
         if (isOpen) {
           e.preventDefault();
@@ -205,14 +272,14 @@ export default function KeyboardAndTouchManager() {
         return;
       }
 
-      // 2. '?' or Ctrl+/ / Cmd+/ opens PyCharm-style Keymap Cheatsheet
+      // '?' or Ctrl+/ / Cmd+/ opens Keymap Cheatsheet
       if ((e.key === '?' && !typing) || ((e.ctrlKey || e.metaKey) && e.key === '/')) {
         e.preventDefault();
         setIsOpen((prev) => !prev);
         return;
       }
 
-      // 3. '/' or Ctrl+K / Cmd+K focuses primary search/lookup bar when not typing
+      // '/' or Ctrl+K / Cmd+K focuses primary search/lookup bar
       if ((!typing && e.key === '/') || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
         const searchInput = document.querySelector<HTMLInputElement>(
           'input[type="search"], input[placeholder*="ORD-" i], input[placeholder*="Search" i], input[placeholder*="reference" i], input[placeholder*="Sani Musa" i]'
@@ -225,7 +292,7 @@ export default function KeyboardAndTouchManager() {
         return;
       }
 
-      // 4. Ctrl+S / Cmd+S triggers active form submit/save instead of browser Save Page
+      // Ctrl+S / Cmd+S triggers active form submit/save
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         const activeForm =
           (e.target instanceof HTMLElement ? e.target.closest('form') : null) ||
@@ -233,7 +300,7 @@ export default function KeyboardAndTouchManager() {
         const saveBtn =
           activeForm?.querySelector<HTMLButtonElement>('button[type="submit"]') ||
           Array.from(document.querySelectorAll<HTMLButtonElement>('main button')).find((b) =>
-            /save|submit|update|confirm|send quote/i.test(b.textContent || '')
+            /save|submit|update|confirm|publish|send quote/i.test(b.textContent || '')
           );
         if (saveBtn && !saveBtn.disabled) {
           e.preventDefault();
@@ -242,7 +309,7 @@ export default function KeyboardAndTouchManager() {
         return;
       }
 
-      // 5. Alt + 1..7 Workspace Navigation for Admin & Branch Staff
+      // Alt + 1..7 Workspace Navigation for Admin & Branch Staff
       if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-7]$/.test(e.key)) {
         const idx = Number(e.key) - 1;
         if (pathname.startsWith('/admin')) {
@@ -293,6 +360,7 @@ export default function KeyboardAndTouchManager() {
   const tabs: ShortcutCategory[] = [
     'All',
     'Customer',
+    'Vendor',
     'Branch Staff',
     'Master Admin',
     'Mobile (Android & iOS)',
@@ -304,50 +372,45 @@ export default function KeyboardAndTouchManager() {
       aria-modal="true"
       aria-labelledby="mktf-keymap-title"
       onClick={() => setIsOpen(false)}
-      className="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl bg-slate-900 border border-slate-700/90 text-slate-100 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+        className="w-full max-w-3xl bg-[#181818] border border-neutral-800 text-[#ededed] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
       >
-        {/* PyCharm-Style Dialog Header */}
-        <div className="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center text-lg font-black">
-              ⌨️
-            </div>
-            <div>
-              <h2 id="mktf-keymap-title" className="text-base sm:text-lg font-extrabold text-white leading-tight">
-                Keymap &amp; Quick Shortcuts Reference
-              </h2>
-              <p className="text-xs text-slate-400">
-                PC keyboard accelerators &amp; Android / iPhone smart keypad rules across all 3 MKTF roles
-              </p>
-            </div>
+        {/* Minimalist Dialog Header */}
+        <div className="px-5 py-4 bg-[#121212] border-b border-neutral-800 flex items-center justify-between gap-4">
+          <div>
+            <h2 id="mktf-keymap-title" className="text-base font-medium text-[#ededed] leading-tight">
+              Keyboard Shortcuts
+            </h2>
+            <p className="text-xs text-neutral-400 mt-0.5">
+              Hover any button or icon on PC/Mac to view its shortcut.
+            </p>
           </div>
 
           <button
             type="button"
             data-modal-close
+            aria-label="Close"
+            title="Close (Esc)"
             onClick={() => setIsOpen(false)}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold border border-slate-700 transition cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] text-neutral-300 hover:text-white text-sm flex items-center justify-center border border-neutral-800 transition cursor-pointer"
           >
-            Esc ✕
+            ✕
           </button>
         </div>
 
         {/* Search & Role Filter Strip */}
-        <div className="px-5 py-3 bg-slate-900/90 border-b border-slate-800 space-y-3">
-          <div className="relative">
-            <input
-              type="search"
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter actions or keys (e.g. Alt, Enter, Save, Mobile, Track)..."
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400"
-            />
-          </div>
+        <div className="px-5 py-3 bg-[#181818] border-b border-neutral-800 space-y-3">
+          <input
+            type="search"
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter actions or keys..."
+            className="w-full px-3.5 py-2 rounded-xl !bg-[#121212] border border-neutral-800 text-sm !text-[#ededed] placeholder:text-neutral-500 focus:outline-none focus:border-neutral-600"
+          />
 
           <div className="flex flex-wrap gap-1.5">
             {tabs.map((tab) => (
@@ -355,10 +418,10 @@ export default function KeyboardAndTouchManager() {
                 key={tab}
                 type="button"
                 onClick={() => setActiveTab(tab)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
                   activeTab === tab
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
+                    ? 'bg-[#ededed] text-[#121212]'
+                    : 'bg-[#222222] text-neutral-300 hover:bg-[#2c2c2c] hover:text-white'
                 }`}
               >
                 {tab}
@@ -367,10 +430,10 @@ export default function KeyboardAndTouchManager() {
           </div>
         </div>
 
-        {/* Shortcut Tree / Table */}
-        <div className="overflow-y-auto divide-y divide-slate-800/80 px-5 py-2">
+        {/* Shortcut List */}
+        <div className="overflow-y-auto divide-y divide-neutral-800/80 px-5 py-2">
           {filteredShortcuts.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-400">
+            <div className="py-10 text-center text-sm text-neutral-400">
               No shortcuts match &ldquo;{query}&rdquo;.
             </div>
           ) : (
@@ -381,29 +444,19 @@ export default function KeyboardAndTouchManager() {
               >
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-bold text-white">{item.action}</span>
-                    <span
-                      className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                        item.category === 'Master Admin'
-                          ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                          : item.category === 'Branch Staff'
-                          ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
-                          : item.category === 'Customer'
-                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                          : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
-                      }`}
-                    >
+                    <span className="text-sm font-medium text-[#ededed]">{item.action}</span>
+                    <span className="text-[11px] text-neutral-400 px-2 py-0.5 rounded-full bg-[#222222] border border-neutral-800">
                       {item.category}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">{item.description}</p>
+                  <p className="text-xs text-neutral-400 leading-relaxed">{item.description}</p>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   {item.keys.map((k, i) => (
                     <React.Fragment key={k}>
-                      {i > 0 && <span className="text-slate-500 text-xs font-bold">+</span>}
-                      <kbd className="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-700 text-amber-300 font-mono text-xs font-bold shadow-inner">
+                      {i > 0 && <span className="text-neutral-500 text-xs">+</span>}
+                      <kbd className="px-2 py-0.5 rounded-md bg-[#121212] border border-neutral-700 text-neutral-200 font-mono text-xs">
                         {k}
                       </kbd>
                     </React.Fragment>
@@ -412,12 +465,6 @@ export default function KeyboardAndTouchManager() {
               </div>
             ))
           )}
-        </div>
-
-        {/* Footer Tip */}
-        <div className="px-5 py-2.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-          <span>Tip: Press <kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-mono">?</kbd> anywhere on PC to open or close this Keymap.</span>
-          <span className="text-amber-400 font-semibold">MKTF Ergonomic Engine</span>
         </div>
       </div>
     </div>
