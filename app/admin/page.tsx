@@ -71,13 +71,13 @@ export default async function AdminDashboardPage() {
               href="/admin/school-projects"
               className="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-neutral-200 border border-neutral-700 text-xs font-medium transition flex items-center gap-1.5"
             >
-              <span>🏫</span> School Contracts
+              <span></span> School Contracts
             </Link>
             <Link
               href="/admin/orders"
               className="px-3.5 py-2 rounded-xl bg-[#181818] hover:bg-[#222222] text-slate-200 border border-neutral-800/80 text-xs font-medium transition"
             >
-              Manage Orders 📦
+              Manage Orders
             </Link>
             <Link
               href="/order/new"

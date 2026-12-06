@@ -500,7 +500,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                         onClick={() => setSelectionMode(true)}
                         className="px-3.5 py-1.5 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] border border-neutral-700/80 text-xs font-bold text-white transition"
                       >
-                        ☑ Select Multiple
+                        Select Multiple
                       </button>
                     )}
                   </div>

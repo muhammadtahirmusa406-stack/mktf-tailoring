@@ -4,11 +4,26 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
+import {
+  LayoutDashboard,
+  Package,
+  MessageSquare,
+  GraduationCap,
+  Store,
+  Palette,
+  Scissors,
+  Plus,
+  Keyboard,
+  LogOut,
+  ArrowUpRight,
+  MapPin,
+  Sparkles,
+  Layers,
+} from 'lucide-react';
 
 export default function Navbar({ role }: { role?: string }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const [shopName, setShopName] = useState<string>('');
 
@@ -22,10 +37,7 @@ export default function Navbar({ role }: { role?: string }) {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
 
-        // 1. Check user_metadata (set by registration action)
         const metaBranch = user.user_metadata?.branch_name;
-
-        // 2. Check profile record
         const { data: profile } = await supabase
           .from('profiles')
           .select('*')
@@ -42,16 +54,12 @@ export default function Navbar({ role }: { role?: string }) {
           setShopName(cleanName);
         }
       } catch (err) {
-        console.error('Failed to load shop name for WhatsApp link:', err);
+        console.error('Failed to load shop name:', err);
       }
     }
 
     loadShopIdentity();
   }, [pathname]);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleSignOut = async () => {
     try {
@@ -69,7 +77,7 @@ export default function Navbar({ role }: { role?: string }) {
 
   const currentPath = pathname || '';
 
-  // 0. Do not display navbar on login or registration pages
+  // 0. Hide navbar on auth routes
   const isAuthRoute =
     currentPath === '/login' ||
     currentPath.startsWith('/login') ||
@@ -83,58 +91,61 @@ export default function Navbar({ role }: { role?: string }) {
   }
 
   // 1. Customer-Facing Routes
-  const isCustomerRoute = 
-    currentPath.startsWith('/order') || 
-    currentPath.startsWith('/track') || 
-    currentPath.startsWith('/contact') || 
+  const isCustomerRoute =
+    currentPath.startsWith('/order') ||
+    currentPath.startsWith('/track') ||
+    currentPath.startsWith('/contact') ||
     role === 'customer';
 
   if (isCustomerRoute) {
     return (
-      <header className="bg-slate-950 border-b border-slate-800 text-white sticky top-0 z-50 shadow-md">
+      <header className="bg-[#0f172a] border-b border-slate-800 text-white sticky top-0 z-50">
         <div className="w-full px-4 sm:px-6 h-16 flex items-center justify-between gap-2 overflow-x-hidden">
           <Link href="/order/new" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center font-black text-slate-950 text-xl tracking-wider shadow-md">
+            <div className="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center font-semibold text-slate-950 text-xs tracking-wider">
               MKTF
             </div>
             <div>
-              <span className="font-extrabold tracking-wide text-white block text-sm sm:text-base leading-tight">
-                MKTF TAILORING
+              <span className="font-semibold tracking-tight text-white block text-sm leading-tight">
+                MKTF Tailoring
               </span>
-              <span className="text-[10px] sm:text-xs text-amber-400 font-semibold uppercase tracking-widest">
+              <span className="text-[11px] text-slate-400 font-normal">
                 Bespoke Atelier
               </span>
             </div>
           </Link>
 
-          <nav className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-semibold">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium">
             <Link
               href="/order/new"
-              className={`px-3.5 py-1.5 rounded-lg transition whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 ${
                 currentPath.startsWith('/order')
-                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                  ? 'bg-white/10 text-white border border-white/15'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
               }`}
             >
-              ✨ Design Order
+              <Sparkles className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+              <span>Design Order</span>
             </Link>
 
             <Link
               href="/track"
-              className={`px-3.5 py-1.5 rounded-lg transition whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 ${
                 currentPath.startsWith('/track')
-                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                  ? 'bg-white/10 text-white border border-white/15'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
               }`}
             >
-              📍 Track Order
+              <MapPin className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+              <span>Track Order</span>
             </Link>
 
             <Link
               href="/contact"
-              className="ml-1 sm:ml-2 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap text-xs"
+              className="ml-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium transition flex items-center gap-1.5 whitespace-nowrap text-xs"
             >
-              💬 Atelier Help
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              <span>Atelier Help</span>
             </Link>
           </nav>
         </div>
@@ -142,131 +153,140 @@ export default function Navbar({ role }: { role?: string }) {
     );
   }
 
-  // 2. Child Shop / Artisan / Staff Routes
-  const isArtisanRoute = 
-    currentPath.startsWith('/staff') || 
-    currentPath.startsWith('/shop') || 
-    currentPath.startsWith('/partner') || 
+  // 2. Child Shop / Artisan / Staff Routes (Matte Charcoal)
+  const isArtisanRoute =
+    currentPath.startsWith('/staff') ||
+    currentPath.startsWith('/shop') ||
+    currentPath.startsWith('/partner') ||
     role === 'child_shop';
 
   if (isArtisanRoute && !currentPath.startsWith('/admin')) {
     return (
-      <header className="bg-slate-950 border-b border-indigo-900/60 text-white sticky top-0 z-50 shadow-md">
+      <header className="bg-[#121212] border-b border-neutral-800 text-[#ededed] sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link href="/shop/dashboard" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-white text-xl tracking-wider shadow-md">
-              🧵
+            <div className="w-9 h-9 rounded-lg bg-[#222222] border border-neutral-700 flex items-center justify-center text-neutral-200">
+              <Scissors className="w-4 h-4" strokeWidth={1.75} />
             </div>
             <div>
-              <span className="font-extrabold tracking-wide text-white block text-sm sm:text-base leading-tight">
-                MKTF BRANCH WORKSHOP
+              <span className="font-medium tracking-tight text-[#ededed] block text-sm leading-tight">
+                MKTF Branch Workshop
               </span>
-              <span className="text-[10px] sm:text-xs text-indigo-400 font-semibold uppercase tracking-widest">
-                Artisan Terminal Mode
+              <span className="text-[11px] text-neutral-400 font-normal">
+                Artisan Terminal
               </span>
             </div>
           </Link>
 
-          <nav className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-semibold">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium">
             <Link
               href="/staff/branch-floor"
-              className={`px-3.5 py-1.5 rounded-lg transition whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 ${
                 currentPath === '/staff/branch-floor' || currentPath.startsWith('/shop')
-                  ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                  ? 'bg-[#222222] text-[#ededed] border border-neutral-700/80'
+                  : 'text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c]'
               }`}
             >
-              🧵 Active Floor Queue
+              <Layers className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+              <span>Active Floor Queue</span>
             </Link>
 
             <Link
               href="/staff/school-projects"
-              className={`px-3.5 py-1.5 rounded-lg transition whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 ${
                 currentPath.startsWith('/staff/school-projects')
-                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                  ? 'bg-[#222222] text-[#ededed] border border-neutral-700/80'
+                  : 'text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c]'
               }`}
             >
-              🏫 School Projects
+              <GraduationCap className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+              <span>School Projects</span>
             </Link>
 
             <Link
               href={`/contact?role=child_shop&name=${encodeURIComponent(shopName || 'MKTF Child Shop')}`}
-              className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap text-xs"
+              className="px-3 py-1.5 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] border border-neutral-700/80 text-[#ededed] font-medium transition flex items-center gap-1.5 whitespace-nowrap text-xs"
             >
-              💬 Support Desk
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              <span>Support Desk</span>
             </Link>
-
-              </nav>
+          </nav>
         </div>
       </header>
     );
   }
 
-  // 3. Master Atelier Hub (Admin Only) — Clean Top Bar + Supabase-Style Hover Left Rail
+  // 3. Master Atelier Hub (Admin Only) — Matte Charcoal Top Bar + Supabase-Style Hover Rail
   const primaryTopLinks = [
-    { href: '/admin', label: 'Dashboard', icon: '📊' },
-    { href: '/admin/orders', label: 'Workshop Orders', icon: '📦' },
-    { href: '/admin/support', label: 'Support Inbox', icon: '💬' },
+    { href: '/admin', label: 'Dashboard', Icon: LayoutDashboard },
+    { href: '/admin/orders', label: 'Workshop Orders', Icon: Package },
+    { href: '/admin/support', label: 'Support Inbox', Icon: MessageSquare },
   ];
 
   const sideRailLinks = [
-    { href: '/admin', label: 'Dashboard', icon: '📊' },
-    { href: '/admin/orders', label: 'Workshop Orders', icon: '📦' },
-    { href: '/admin/support', label: 'Support Inbox', icon: '💬' },
-    { href: '/admin/school-projects', label: 'School Projects', icon: '🏫' },
-    { href: '/admin/shops', label: 'Child Shops', icon: '🏪' },
-    { href: '/admin/catalog', label: 'Catalog', icon: '🎨' },
-    { href: '/staff/branch-floor', label: 'Artisan Floor', icon: '🧵' },
+    { href: '/admin', label: 'Dashboard', Icon: LayoutDashboard },
+    { href: '/admin/orders', label: 'Workshop Orders', Icon: Package },
+    { href: '/admin/support', label: 'Support Inbox', Icon: MessageSquare },
+    { href: '/admin/school-projects', label: 'School Projects', Icon: GraduationCap },
+    { href: '/admin/shops', label: 'Child Shops', Icon: Store },
+    { href: '/admin/catalog', label: 'Catalog', Icon: Palette },
+    { href: '/staff/branch-floor', label: 'Artisan Floor', Icon: Scissors },
   ];
 
-  if (pathname?.startsWith('/vendor') || pathname?.startsWith('/catalogue') || pathname?.startsWith('/partner/choose')) return null;
+  if (
+    pathname?.startsWith('/vendor') ||
+    pathname?.startsWith('/catalogue') ||
+    pathname?.startsWith('/partner/choose')
+  ) {
+    return null;
+  }
 
   return (
     <>
-      <header className="bg-slate-950 border-b border-slate-800 text-white sticky top-0 z-50 shadow-md">
+      <header className="bg-[#121212] border-b border-neutral-800 text-[#ededed] sticky top-0 z-50">
         <div className="w-full px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/admin" className="flex items-center gap-3 group shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 group-hover:bg-amber-400 flex items-center justify-center font-black text-slate-950 text-lg tracking-wider shadow-md transition shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center font-semibold text-neutral-950 text-xs tracking-wider shrink-0">
               MKTF
             </div>
             <div className="whitespace-nowrap">
-              <span className="font-extrabold tracking-wide text-white block text-sm sm:text-base leading-tight group-hover:text-amber-400 transition">
-                MKTF TAILORING
+              <span className="font-medium tracking-tight text-[#ededed] block text-sm leading-tight">
+                MKTF Tailoring
               </span>
-              <span className="text-[10px] sm:text-xs text-amber-400 font-semibold uppercase tracking-widest block">
+              <span className="text-[11px] text-neutral-400 font-normal block">
                 Master Atelier Hub
               </span>
             </div>
           </Link>
 
-          <nav className="flex items-center gap-2 text-xs sm:text-sm font-semibold shrink-0">
-            {primaryTopLinks.map((link) => {
+          <nav className="flex items-center gap-1.5 text-xs sm:text-sm font-medium shrink-0">
+            {primaryTopLinks.map(({ href, label, Icon }) => {
               const isActive =
-                currentPath === link.href ||
-                (link.href !== '/admin' && currentPath.startsWith(link.href));
+                currentPath === href ||
+                (href !== '/admin' && currentPath.startsWith(href));
               return (
                 <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`px-3.5 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 ${
+                  key={href}
+                  href={href}
+                  className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-2 ${
                     isActive
-                      ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                      ? 'bg-[#222222] text-[#ededed] border border-neutral-700/80'
+                      : 'text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c]'
                   }`}
                 >
-                  <span>{link.icon}</span>
-                  <span className="hidden md:inline">{link.label}</span>
+                  <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                  <span className="hidden md:inline">{label}</span>
                 </Link>
               );
             })}
 
             <Link
               href="/order/new"
-              className="ml-1 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition flex items-center gap-1 shadow-sm whitespace-nowrap"
+              className="ml-1.5 px-3 py-1.5 rounded-lg bg-[#ededed] hover:bg-white text-[#121212] font-medium transition flex items-center gap-1 whitespace-nowrap text-xs"
             >
-              <span>+ Intake Form</span>
-              <span className="text-xs">↗</span>
+              <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              <span>Intake Form</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             </Link>
           </nav>
         </div>
@@ -277,46 +297,45 @@ export default function Navbar({ role }: { role?: string }) {
         onMouseEnter={() => setSidebarHovered(true)}
         onMouseLeave={() => setSidebarHovered(false)}
         aria-label="Admin Atelier Navigation Rail"
-        className={`fixed top-16 left-0 bottom-0 z-40 hidden sm:flex flex-col justify-between bg-slate-950/95 backdrop-blur-md border-r border-slate-800/90 transition-all duration-200 ease-out shadow-2xl overflow-hidden ${
+        className={`fixed top-16 left-0 bottom-0 z-40 hidden sm:flex flex-col justify-between bg-[#121212]/95 backdrop-blur-md border-r border-neutral-800 transition-all duration-200 ease-out overflow-hidden ${
           sidebarHovered ? 'w-56' : 'w-14'
         }`}
       >
         <div className="py-3 px-2 space-y-1">
-          {sideRailLinks.map((link) => {
+          {sideRailLinks.map(({ href, label, Icon }) => {
             const isActive =
-              currentPath === link.href ||
-              (link.href !== '/admin' && currentPath.startsWith(link.href));
+              currentPath === href ||
+              (href !== '/admin' && currentPath.startsWith(href));
             return (
               <Link
-                key={link.href}
-                href={link.href}
-                title={link.label}
-                className={`flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+                key={href}
+                href={href}
+                className={`flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
                   isActive
-                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    ? 'bg-[#222222] text-[#ededed] border border-neutral-700/80'
+                    : 'text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c]'
                 }`}
               >
-                <span className="text-base w-5 text-center shrink-0">{link.icon}</span>
+                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                 <span
                   className={`transition-opacity duration-150 ${
                     sidebarHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
                   }`}
                 >
-                  {link.label}
+                  {label}
                 </span>
               </Link>
             );
           })}
         </div>
 
-        <div className="py-3 px-2 border-t border-slate-800/80 space-y-1">
+        <div className="py-3 px-2 border-t border-neutral-800 space-y-1">
           <Link
             href="/order/new"
-            title="New Customer Intake"
-            className="flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-xs font-extrabold text-amber-400 hover:bg-amber-500/10 transition whitespace-nowrap"
+            title="New Intake Form"
+            className="flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-xs font-medium text-neutral-300 hover:text-[#ededed] hover:bg-[#1c1c1c] transition whitespace-nowrap"
           >
-            <span className="text-base w-5 text-center shrink-0">➕</span>
+            <Plus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span
               className={`transition-opacity duration-150 ${
                 sidebarHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -326,38 +345,29 @@ export default function Navbar({ role }: { role?: string }) {
             </span>
           </Link>
 
-                    <button
+          <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('mktf:open-keymap'))}
-            title="Keymap & Shortcuts (?)"
-            className="w-full flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-amber-300 hover:bg-slate-800/80 transition whitespace-nowrap cursor-pointer"
+            title="Keyboard Shortcuts (?)"
+            className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c] transition whitespace-nowrap cursor-pointer"
           >
-            <span className="flex items-center gap-3">
-              <span className="text-base w-5 text-center shrink-0">⌨️</span>
-              <span
-                className={`transition-opacity duration-150 ${
-                  sidebarHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                }`}
-              >
-                Keymap &amp; Shortcuts
-              </span>
-            </span>
-            <kbd
-              className={`transition-opacity duration-150 px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 border border-slate-700 text-amber-400 ${
+            <Keyboard className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span
+              className={`transition-opacity duration-150 ${
                 sidebarHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
               }`}
             >
-              ?
-            </kbd>
+              Keymap &amp; Shortcuts
+            </span>
           </button>
 
           <button
             type="button"
             onClick={handleSignOut}
             title="Sign Out"
-            className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-xs font-bold text-rose-400 hover:bg-rose-500/10 transition whitespace-nowrap cursor-pointer"
+            className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition whitespace-nowrap cursor-pointer"
           >
-            <span className="text-base w-5 text-center shrink-0">🚪</span>
+            <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span
               className={`transition-opacity duration-150 ${
                 sidebarHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
