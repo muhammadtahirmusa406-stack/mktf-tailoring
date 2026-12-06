@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -124,8 +124,7 @@ export default function BranchProjectsClient({
                   className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-lg"
                 />
                 <span className="text-[10px] font-bold text-amber-300 group-hover:underline pr-2 hidden sm:inline">
-                  Enlarge Style Reference ↗
-                </span>
+                  Enlarge Style Reference </span>
               </a>
             ) : (
               <span className="text-xs text-slate-500 italic">No sample image uploaded</span>
@@ -166,7 +165,7 @@ export default function BranchProjectsClient({
         {filter === 'PENDING' && (
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 mr-1 flex items-center gap-1">
-              ✂️ Batch Cut:
+              Batch Cut:
             </span>
             <button
               type="button"
@@ -177,7 +176,7 @@ export default function BranchProjectsClient({
                   : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white hover:border-slate-500'
               }`}
             >
-              👕 Shirt Length (Riga ↓)
+              Shirt Length (Riga ↓)
             </button>
             <button
               type="button"
@@ -188,7 +187,7 @@ export default function BranchProjectsClient({
                   : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white hover:border-slate-500'
               }`}
             >
-              👖 Trouser Length (Wando ↓)
+              Trouser Length (Wando ↓)
             </button>
             {cuttingSort !== 'NONE' && (
               <button

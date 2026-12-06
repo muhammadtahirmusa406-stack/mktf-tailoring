@@ -83,8 +83,7 @@ export default async function AdminDashboardPage() {
               href="/order/new"
               className="px-3.5 py-2 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] font-medium text-xs transition shadow-sm"
             >
-              + New Intake ↗
-            </Link>
+              + New Intake </Link>
           </div>
         </div>
 

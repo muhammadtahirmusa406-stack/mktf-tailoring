@@ -80,7 +80,7 @@ export default async function BranchFloorPage({
               <span>●</span> Live Artisan Floor
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-3">
-              <span>🧵</span> {activeShop?.name || 'Artisan Workshop Floor'}
+              <span></span> {activeShop?.name || 'Artisan Workshop Floor'}
             </h1>
             <p className="text-xs text-slate-400 mt-1">
               {activeShop?.location || 'Central Workshop'} &bull; Cutting, Embroidery, and Sewing Workstations
@@ -105,8 +105,7 @@ export default async function BranchFloorPage({
                   ))}
                 </select>
                 <button type="submit" className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl border border-slate-700">
-                  Switch 🔄
-                </button>
+                  Switch </button>
               </form>
             )}
 

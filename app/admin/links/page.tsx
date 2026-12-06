@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -71,7 +71,7 @@ export default function AdminLinksPage() {
                   cursor: 'pointer',
                 }}
               >
-                {copiedLink ? '✓ Copied' : 'Copy Link 🔗'}
+                {copiedLink ? '✓ Copied' : 'Copy Link '}
               </button>
             </div>
           </div>
@@ -99,7 +99,7 @@ export default function AdminLinksPage() {
                 transition: 'background 0.2s ease',
               }}
             >
-              {copiedMsg ? '✓ Copied Message!' : 'Copy WhatsApp DM Message 💬'}
+              {copiedMsg ? '✓ Copied Message!' : 'Copy WhatsApp DM Message '}
             </button>
           </div>
 

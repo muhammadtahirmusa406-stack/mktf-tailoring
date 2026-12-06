@@ -41,7 +41,7 @@ export default function FileUploadForm() {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-        <span style={{ fontSize: '1.5rem' }}>📁</span>
+        <span style={{ fontSize: '1.5rem' }}></span>
         <div>
           <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
             Device Photo Batch Uploader
@@ -162,7 +162,7 @@ export default function FileUploadForm() {
           />
 
           <label htmlFor="fileInput" style={{ cursor: 'pointer', display: 'block' }}>
-            <div style={{ fontSize: '2rem', marginBottom: '6px' }}>📷</div>
+            <div style={{ fontSize: '2rem', marginBottom: '6px' }}></div>
             <strong style={{ fontSize: '0.95rem', color: '#0f172a', display: 'block' }}>
               {selectedCount > 0
                 ? `✓ ${selectedCount} Photo${selectedCount > 1 ? 's' : ''} Selected from Device`
@@ -189,7 +189,7 @@ export default function FileUploadForm() {
             alignSelf: 'flex-start',
           }}
         >
-          {isUploading ? '⏳ Uploading Files to Storage...' : '⚡ Upload & Publish Batch to Catalog'}
+          {isUploading ? '⏳ Uploading Files to Storage...' : 'Upload & Publish Batch to Catalog'}
         </button>
       </form>
     </div>

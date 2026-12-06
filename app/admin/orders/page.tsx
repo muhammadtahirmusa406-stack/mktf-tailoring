@@ -48,7 +48,7 @@ export default async function AdminOrdersPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-800/80 pb-6">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-neutral-400 text-xs font-medium uppercase tracking-wider mb-2">
-              <span>⚙️</span> Master Atelier Production Pipeline
+              <span></span> Master Atelier Production Pipeline
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#ededed]">
               Workshop Floor & Branch Routing
@@ -63,21 +63,20 @@ export default async function AdminOrdersPage() {
               href="/admin"
               className="px-3.5 py-2 rounded-xl bg-[#181818] hover:bg-[#222222] text-slate-200 border border-neutral-800/80 text-xs font-medium transition"
             >
-              📊 Command Hub
+              Command Hub
             </Link>
             <Link
               href="/admin/shops"
               className="px-3.5 py-2 rounded-xl bg-[#181818] hover:bg-[#222222] text-slate-200 border border-neutral-800/80 text-xs font-medium transition"
             >
-              🏪 Child Shops ({shops.length})
+              Child Shops ({shops.length})
             </Link>
             <Link
               href="/order/new"
               target="_blank"
               className="px-3.5 py-2 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] text-xs font-medium transition"
             >
-              + New Intake ↗
-            </Link>
+              + New Intake </Link>
           </div>
         </div>
 

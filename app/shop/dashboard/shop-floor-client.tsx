@@ -115,8 +115,7 @@ export default function ShopFloorClient({ initialOrders, shopName, shopId }: any
                         <img src={ord.sewing_style_image_url} alt="Cut" className="w-full h-full object-cover group-hover:scale-105 transition" />
                         <span className="absolute top-0 left-0 bg-[#181818]/80 text-[8px] font-medium text-neutral-300 px-1 rounded-br">CUT</span>
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-[10px]">
-                          🔍
-                        </div>
+                          </div>
                       </div>
                     )}
                     {ord.design_image_url && (
@@ -128,8 +127,7 @@ export default function ShopFloorClient({ initialOrders, shopName, shopId }: any
                         <img src={ord.design_image_url} alt="Design" className="w-full h-full object-cover group-hover:scale-105 transition" />
                         <span className="absolute top-0 left-0 bg-amber-500/90 text-[8px] font-medium text-neutral-950 px-1 rounded-br">ART</span>
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-[10px]">
-                          🔍
-                        </div>
+                          </div>
                       </div>
                     )}
                   </div>
@@ -164,7 +162,7 @@ export default function ShopFloorClient({ initialOrders, shopName, shopId }: any
                   ord.delivery_method === 'delivery' ? (
                     <div className="p-2.5 rounded-xl bg-amber-500/10 border border-neutral-700 text-amber-100 space-y-1">
                       <div className="font-medium tracking-tight text-neutral-400 text-[11px] uppercase tracking-wider">
-                        🚚 Delivery Requested by Customer
+                        Delivery Requested by Customer
                       </div>
                       {(ord.delivery_state || ord.delivery_lga) && (
                         <p className="text-[11px] font-medium text-amber-200">
@@ -189,7 +187,7 @@ export default function ShopFloorClient({ initialOrders, shopName, shopId }: any
                   ) : (
                     <div className="flex items-center justify-between text-[11px] text-neutral-400">
                       <span>Handover Mode:</span>
-                      <span className="font-medium text-neutral-300">🏪 In-Shop Pickup</span>
+                      <span className="font-medium text-neutral-300">In-Shop Pickup</span>
                     </div>
                   )
                 )}
@@ -202,7 +200,7 @@ export default function ShopFloorClient({ initialOrders, shopName, shopId }: any
                   target="_blank"
                   className="px-3 py-2 rounded-xl bg-[#222222] hover:bg-[#2c2c2c] text-slate-200 text-xs font-medium text-center border border-neutral-700/80 transition"
                 >
-                  🖨️ Print Slip
+                  Print Slip
                 </Link>
 
                 {nextStage ? (

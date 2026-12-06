@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useTransition } from 'react';
 import { 
@@ -165,7 +165,7 @@ export default function AdminGalleryClient({ initialStyles = [], initialDesigns 
               gap: '6px'
             }}
           >
-            {isPending ? 'Deleting...' : `Delete Selected (${totalSelected}) 🗑️`}
+            {isPending ? 'Deleting...' : `Delete Selected (${totalSelected}) `}
           </button>
         </div>
       )}
@@ -319,7 +319,7 @@ export default function AdminGalleryClient({ initialStyles = [], initialDesigns 
                           backdropFilter: 'blur(4px)'
                         }}
                       >
-                        {deletingId === item.id ? '...' : '🗑️ Delete'}
+                        {deletingId === item.id ? '...' : 'Delete'}
                       </button>
                     </div>
 
@@ -402,7 +402,7 @@ export default function AdminGalleryClient({ initialStyles = [], initialDesigns 
                           backdropFilter: 'blur(4px)'
                         }}
                       >
-                        {deletingId === item.id ? '...' : '🗑️ Delete'}
+                        {deletingId === item.id ? '...' : 'Delete'}
                       </button>
                     </div>
 

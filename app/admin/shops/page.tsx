@@ -113,7 +113,7 @@ export default async function AdminShopsPage({
                 fontWeight: 700,
               }}
             >
-              ↗ Public Partner Portal
+              Public Partner Portal
             </Link>
             <Link
               href="/admin/orders"
@@ -164,7 +164,7 @@ export default async function AdminShopsPage({
               color: activeTab === 'shops' ? '#ffffff' : '#475569',
             }}
           >
-            <span>🏢 Child Shops & Branches</span>
+            <span>Child Shops & Branches</span>
             <span
               style={{
                 fontSize: '0.75rem',
@@ -196,7 +196,7 @@ export default async function AdminShopsPage({
               color: activeTab === 'vendors' ? '#ffffff' : '#475569',
             }}
           >
-            <span>🧵 Fabric Dealers & Design Creators</span>
+            <span>Fabric Dealers & Design Creators</span>
             <span
               style={{
                 fontSize: '0.75rem',
@@ -272,12 +272,12 @@ export default async function AdminShopsPage({
                                 border: '1px solid #cbd5e1',
                               }}
                             >
-                              ⚙️ {app.equipment_count || 1} Machine(s)
+                              {app.equipment_count || 1} Machine(s)
                             </span>
                           </div>
 
                           <div style={{ fontSize: '0.9rem', color: '#475569', marginTop: '6px' }}>
-                            📍 <strong>Location:</strong> {app.location} • 📞 <strong>Phone:</strong> {app.phone}
+                            <strong>Location:</strong> {app.location} • <strong>Phone:</strong> {app.phone}
                           </div>
 
                           <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '4px' }}>
@@ -340,7 +340,7 @@ export default async function AdminShopsPage({
             {/* SECTION 2: Authorized Branch Network */}
             <div>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '0 0 16px', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>🏢</span> Authorized Branch Network ({activeAndInactiveShops.length})
+                <span></span> Authorized Branch Network ({activeAndInactiveShops.length})
               </h2>
 
               {activeAndInactiveShops.length === 0 ? (
@@ -397,7 +397,7 @@ export default async function AdminShopsPage({
                                 border: '1px solid #cbd5e1',
                               }}
                             >
-                              ⚙️ {s.equipment_count || 1} Machine(s)
+                              {s.equipment_count || 1} Machine(s)
                             </span>
                             <span
                               style={{
@@ -416,7 +416,7 @@ export default async function AdminShopsPage({
                           </div>
 
                           <div style={{ fontSize: '0.9rem', color: '#475569', marginTop: '6px' }}>
-                            📍 {s.location || 'No location set'} • 📞 {s.phone || 'No phone'}
+                            {s.location || 'No location set'} • {s.phone || 'No phone'}
                           </div>
                           <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '2px' }}>
                             Master Tailor: <strong>{owner?.full_name || 'N/A'}</strong> ({owner?.email})
@@ -497,12 +497,12 @@ export default async function AdminShopsPage({
                                 border: `1px solid ${isFabric ? '#c4b5fd' : '#7dd3fc'}`,
                               }}
                             >
-                              {isFabric ? '🧵 FABRIC DEALER (FAB-XXXX)' : '🎨 DESIGN CREATOR (DSN-XXXX)'}
+                              {isFabric ? 'FABRIC DEALER (FAB-XXXX)' : 'DESIGN CREATOR (DSN-XXXX)'}
                             </span>
                           </div>
 
                           <div style={{ fontSize: '0.9rem', color: '#475569', marginTop: '6px' }}>
-                            📍 <strong>Location:</strong> {v.location} • 📞 <strong>Phone:</strong> {v.phone}
+                            <strong>Location:</strong> {v.location} • <strong>Phone:</strong> {v.phone}
                           </div>
 
                           <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '4px' }}>
@@ -561,7 +561,7 @@ export default async function AdminShopsPage({
             {/* SECTION 2: Authorized Marketplace Vendors */}
             <div>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '0 0 16px', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>🧵</span> Authorized Marketplace Vendors ({reviewedVendors.length})
+                <span></span> Authorized Marketplace Vendors ({reviewedVendors.length})
               </h2>
 
               {reviewedVendors.length === 0 ? (
@@ -605,7 +605,7 @@ export default async function AdminShopsPage({
                                 border: `1px solid ${isFabric ? '#c4b5fd' : '#7dd3fc'}`,
                               }}
                             >
-                              {isFabric ? '🧵 FABRIC DEALER' : '🎨 DESIGN CREATOR'}
+                              {isFabric ? 'FABRIC DEALER' : 'DESIGN CREATOR'}
                             </span>
                             <span
                               style={{
@@ -624,7 +624,7 @@ export default async function AdminShopsPage({
                           </div>
 
                           <div style={{ fontSize: '0.9rem', color: '#475569', marginTop: '6px' }}>
-                            📍 {v.location} • 📞 {v.phone}
+                            {v.location} • {v.phone}
                           </div>
                           <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '2px' }}>
                             Owner: <strong>{owner?.full_name || 'N/A'}</strong>

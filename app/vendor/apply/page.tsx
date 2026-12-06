@@ -53,7 +53,7 @@ function VendorApplyForm() {
                 : 'bg-slate-950 border-slate-800 text-slate-400'
             }`}
           >
-            <div className="font-bold text-sm">🧵 Fabric Dealer</div>
+            <div className="font-bold text-sm">Fabric Dealer</div>
             <div className="text-[11px] text-slate-400 mt-0.5">Price per yard • Auto FAB-XXXX</div>
           </button>
           <button
@@ -65,7 +65,7 @@ function VendorApplyForm() {
                 : 'bg-slate-950 border-slate-800 text-slate-400'
             }`}
           >
-            <div className="font-bold text-sm">✂️ Design Creator</div>
+            <div className="font-bold text-sm">Design Creator</div>
             <div className="text-[11px] text-slate-400 mt-0.5">Original styles • Auto DSN-XXXX</div>
           </button>
         </div>

@@ -37,7 +37,7 @@ export default function CreateProjectClient() {
   return (
     <div className="p-6 rounded-2xl bg-[#181818]/60 border border-neutral-800/80 shadow-xl space-y-4">
       <h2 className="text-sm font-medium tracking-tight uppercase tracking-wider text-neutral-400 flex items-center gap-2">
-        <span>✨</span> Onboard New School Project
+        <span></span> Onboard New School Project
       </h2>
 
       {errorMsg && (

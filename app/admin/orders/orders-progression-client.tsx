@@ -135,7 +135,7 @@ export default function OrdersProgressionClient({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-neutral-800/80">
           <div>
             <h2 className="text-xl font-medium tracking-tight text-[#ededed] flex items-center gap-2">
-              <span>⚡</span> Active Workshop Floor ({activeOrders.length})
+              <span></span> Active Workshop Floor ({activeOrders.length})
             </h2>
             <p className="text-xs text-neutral-400">Garments currently in active production and dispatch stages.</p>
           </div>
@@ -228,7 +228,7 @@ export default function OrdersProgressionClient({
                     <div className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-neutral-700 space-y-2.5 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-medium tracking-tight text-neutral-400 uppercase tracking-wider text-[10px]">
-                          ✨ Custom Design Quote ({ord.quote_status || ord.status})
+                          Custom Design Quote ({ord.quote_status || ord.status})
                         </span>
                         {ord.design_image_url && (
                           <button
@@ -375,7 +375,7 @@ export default function OrdersProgressionClient({
                     ord.delivery_method === 'delivery' ? (
                     <div className="p-2.5 rounded-xl bg-amber-500/10 border border-neutral-700 text-amber-100 space-y-1">
                       <div className="font-medium tracking-tight text-neutral-400 text-[11px] uppercase tracking-wider">
-                        🚚 Delivery Requested by Customer
+                        Delivery Requested by Customer
                       </div>
                       {(ord.delivery_state || ord.delivery_lga) && (
                         <p className="text-[11px] font-medium text-amber-200">
@@ -400,7 +400,7 @@ export default function OrdersProgressionClient({
                   ) : (
                     <div className="flex items-center justify-between text-[11px] text-neutral-400">
                       <span>Handover Mode:</span>
-                      <span className="font-medium text-neutral-300">🏪 In-Shop Pickup</span>
+                      <span className="font-medium text-neutral-300">In-Shop Pickup</span>
                     </div>
                   )
                   )}
@@ -414,7 +414,7 @@ export default function OrdersProgressionClient({
                     target="_blank"
                     className="px-3 py-2 rounded-xl bg-[#222222] hover:bg-[#2c2c2c] text-slate-200 text-xs font-medium text-center border border-neutral-700/80 transition"
                   >
-                    🖨️ Job Slip
+                    Job Slip
                   </Link>
 
                     </div>
@@ -446,7 +446,7 @@ export default function OrdersProgressionClient({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="text-xl font-medium tracking-tight text-emerald-400 flex items-center gap-2">
-              <span>📦</span> Workshop Orders History ({completedOrders.length})
+              <span></span> Workshop Orders History ({completedOrders.length})
             </h2>
             <p className="text-xs text-neutral-400">Archived archive of garments finished, delivered, and finalized.</p>
           </div>
@@ -512,7 +512,7 @@ export default function OrdersProgressionClient({
                         target="_blank"
                         className="px-2.5 py-1.5 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] text-slate-200 text-[10px] font-medium border border-neutral-700/80 transition"
                       >
-                        🖨️ Slip
+                        Slip
                       </Link>
                     </td>
                   </tr>

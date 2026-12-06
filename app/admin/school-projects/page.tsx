@@ -28,7 +28,7 @@ export default async function SchoolProjectsPage() {
               </Link>
             </div>
             <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-[#ededed] mt-1 flex items-center gap-2">
-              <span>🏫</span> School Uniform Projects
+              <span></span> School Uniform Projects
             </h1>
             <p className="text-xs text-neutral-400 mt-1">
               Institutional bulk cutting, student rosters, branch distribution, and production manifests.
@@ -40,7 +40,7 @@ export default async function SchoolProjectsPage() {
               href="/admin/orders"
               className="px-4 py-2 rounded-xl bg-[#181818] hover:bg-[#222222] text-neutral-300 border border-neutral-800/80 text-xs font-medium transition"
             >
-              📦 Bespoke Orders
+              Bespoke Orders
             </Link>
           </div>
         </div>
@@ -84,7 +84,7 @@ export default async function SchoolProjectsPage() {
                         </span>
                       </div>
                       {proj.contact_phone && (
-                        <p className="text-xs text-neutral-400 mt-1">📞 {proj.contact_phone}</p>
+                        <p className="text-xs text-neutral-400 mt-1">{proj.contact_phone}</p>
                       )}
                     </div>
 

@@ -110,7 +110,7 @@ export default async function AdminCatalogPage() {
         {/* Card 1: Sewing Style Upload */}
         <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '24px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-            <span style={{ fontSize: '1.4rem' }}>✂️</span>
+            <span style={{ fontSize: '1.4rem' }}></span>
             <div>
               <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
                 Upload Sewing Cut / Style
@@ -212,7 +212,7 @@ export default async function AdminCatalogPage() {
         {/* Card 2: Batch Embroidery Uploader */}
         <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '24px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-            <span style={{ fontSize: '1.4rem' }}>📁</span>
+            <span style={{ fontSize: '1.4rem' }}></span>
             <div>
               <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
                 Device Photo Batch Uploader

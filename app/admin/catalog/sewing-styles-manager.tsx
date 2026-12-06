@@ -30,7 +30,7 @@ export default function SewingStylesManager({ initialStyles }: { initialStyles: 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-800/80 pb-4">
         <div>
           <h2 className="text-lg font-medium text-[#ededed] flex items-center gap-2">
-            <span>✂️</span> Bespoke Sewing Cuts & Styles
+            <span></span> Bespoke Sewing Cuts & Styles
           </h2>
           <p className="text-xs text-neutral-400 mt-0.5">
             Manage your master cuts (Babban Riga, Kaftan, Jalabiya) and tailoring base fees.
@@ -100,7 +100,7 @@ export default function SewingStylesManager({ initialStyles }: { initialStyles: 
                 >
                   <img src={style.image_url} alt={style.name} className="w-full h-full object-cover group-hover:scale-105 transition" />
                   <span className="absolute bottom-1.5 right-1.5 bg-black/70 text-[9px] text-[#ededed] px-1.5 py-0.5 rounded font-mono">
-                    🔍 View Full
+                    View Full
                   </span>
                 </div>
               ) : (
@@ -122,7 +122,7 @@ export default function SewingStylesManager({ initialStyles }: { initialStyles: 
               onClick={() => handleDelete(style.id, style.name)}
               className="w-full py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[11px] font-medium border border-rose-500/20 transition disabled:opacity-50"
             >
-              {deletingId === style.id ? 'Deleting...' : '🗑️ Delete Style'}
+              {deletingId === style.id ? 'Deleting...' : 'Delete Style'}
             </button>
           </div>
         ))}

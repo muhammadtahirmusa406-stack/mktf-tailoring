@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -68,8 +68,7 @@ export default function BranchFloorClient({
             type="submit"
             className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition"
           >
-            Sign Out 🚪
-          </button>
+            Sign Out </button>
         </form>
       </div>
 
@@ -157,8 +156,7 @@ export default function BranchFloorClient({
                         className="w-full h-full object-cover group-hover:scale-105 transition"
                       />
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-[10px]">
-                        🔍
-                      </div>
+                        </div>
                     </div>
                   )}
                 </div>
@@ -194,7 +192,7 @@ export default function BranchFloorClient({
                   target="_blank"
                   className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold text-center border border-slate-700 transition"
                 >
-                  🖨️ Job Slip
+                  Job Slip
                 </Link>
 
                 {nextStage ? (

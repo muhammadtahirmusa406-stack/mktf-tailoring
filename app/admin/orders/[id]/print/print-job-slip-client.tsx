@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 import Link from 'next/link';
@@ -89,7 +89,7 @@ export default function PrintJobSlipClient({ order }: { order: any }) {
             cursor: 'pointer',
           }}
         >
-          🖨️ Print / Save PDF
+          Print / Save PDF
         </button>
       </div>
 
@@ -151,7 +151,7 @@ export default function PrintJobSlipClient({ order }: { order: any }) {
         {measurementsList.length > 0 && (
           <div style={{ marginBottom: '16px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', background: '#f8fafc', padding: '12px', borderRadius: '8px' }}>
             <span style={{ fontSize: '0.72rem', fontWeight: 900, color: '#0f172a', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>
-              📐 CLIENT BODY MEASUREMENTS (INCHES)
+              CLIENT BODY MEASUREMENTS (INCHES)
             </span>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', fontSize: '0.82rem' }}>
@@ -171,7 +171,7 @@ export default function PrintJobSlipClient({ order }: { order: any }) {
                   .filter((item) => item.isBabban)
                   .map((item) => (
                     <div key={item.key}>
-                      <span style={{ color: '#0f172a', fontWeight: 800 }}>⭐ {item.label}:</span> <strong>{item.value}</strong>
+                      <span style={{ color: '#0f172a', fontWeight: 800 }}>{item.label}:</span> <strong>{item.value}</strong>
                     </div>
                   ))}
               </div>

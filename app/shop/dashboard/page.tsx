@@ -67,7 +67,7 @@ export default async function ChildShopDashboardPage({
     return (
       <div className="min-h-screen bg-[#121212] text-[#ededed] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-[#181818] border border-neutral-800/80 rounded-2xl p-6 text-center space-y-4">
-          <span className="text-4xl">🏬</span>
+          <span className="text-4xl"></span>
           <h2 className="text-xl font-medium text-[#ededed]">No Workshop Branch Configured</h2>
           <p className="text-xs text-neutral-400">
             {isAdmin
@@ -127,13 +127,13 @@ export default async function ChildShopDashboardPage({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-800/80 pb-6">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-neutral-400 text-xs font-medium uppercase tracking-wider mb-2">
-              <span>🧵</span> Workshop Floor: {activeShop.name}
+              <span></span> Workshop Floor: {activeShop.name}
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#ededed] flex items-center gap-3">
-              <span>🏬</span> {activeShop.name}
+              <span></span> {activeShop.name}
             </h1>
             <p className="text-xs text-neutral-400 mt-1 flex items-center gap-2">
-              <span>📍 {activeShop.location || 'Branch Floor'}</span>
+              <span>{activeShop.location || 'Branch Floor'}</span>
               <span>•</span>
               <span>Artisan Floor Mode</span>
               
@@ -170,8 +170,7 @@ export default async function ChildShopDashboardPage({
               target="_blank"
               className="px-3.5 py-2 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] font-medium text-xs transition"
             >
-              + New Intake ↗
-            </Link>
+              + New Intake </Link>
           </div>
         </div>
 

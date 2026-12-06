@@ -333,7 +333,7 @@ export default function SchoolWorkspaceClient({
               Project Contract
             </span>
             {project.contact_phone && (
-              <span className="text-xs text-neutral-400 font-mono">📞 {project.contact_phone}</span>
+              <span className="text-xs text-neutral-400 font-mono">{project.contact_phone}</span>
             )}
           </div>
           <h1 className="text-2xl font-medium tracking-tight text-[#ededed]">{project.school_name}</h1>
@@ -361,8 +361,7 @@ export default function SchoolWorkspaceClient({
                   rel="noreferrer"
                   className="text-xs text-neutral-400 hover:underline font-medium"
                 >
-                  View Large ↗
-                </a>
+                  View Large </a>
               </div>
             </div>
           )}
@@ -372,7 +371,7 @@ export default function SchoolWorkspaceClient({
             target="_blank"
             className="px-4 py-2.5 rounded-xl bg-[#222222] hover:bg-[#2c2c2c] text-[#ededed] font-medium text-xs border border-neutral-700/80 shadow-md transition"
           >
-            🖨️ Delivery Manifest
+            Delivery Manifest
           </Link>
         </div>
       </div>
@@ -381,7 +380,7 @@ export default function SchoolWorkspaceClient({
       <div className="p-5 rounded-2xl bg-amber-500/10 border border-neutral-700 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-medium tracking-tight uppercase tracking-wider text-neutral-400 flex items-center gap-2">
-            <span>⚡</span> Quick On-Site Student Intake (Name + 4 Measurements)
+            <span></span> Quick On-Site Student Intake (Name + 4 Measurements)
           </h2>
           <span className="text-[10px] text-amber-200/80 font-mono">Press Tab to advance • Press Enter to save</span>
         </div>
@@ -476,7 +475,7 @@ export default function SchoolWorkspaceClient({
               onClick={() => setIsBig(!isBig)}
               className={`w-full px-2 py-2 rounded-xl border text-xs font-medium transition flex items-center justify-center gap-1 ${isBig ? 'bg-amber-500/20 text-neutral-200 border-amber-500 shadow-sm ring-1 ring-amber-400' : 'bg-[#121212] text-neutral-400 border-amber-500/40 hover:border-amber-400'}`}
             >
-              {isBig ? '🏷️ [BIG]' : 'Regular'}
+              {isBig ? '[BIG]' : 'Regular'}
             </button>
           </div>
 
@@ -566,7 +565,7 @@ export default function SchoolWorkspaceClient({
             {activeTab === 'PENDING' && (
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400 mr-1 flex items-center gap-1">
-                  ✂️ Batch Cut:
+                  Batch Cut:
                 </span>
                 <button
                   type="button"
@@ -577,7 +576,7 @@ export default function SchoolWorkspaceClient({
                       : 'bg-[#181818] border-neutral-700/80 text-neutral-300 hover:text-[#ededed] hover:border-slate-500'
                   }`}
                 >
-                  👕 Shirt Length (Riga ↓)
+                  Shirt Length (Riga ↓)
                 </button>
                 <button
                   type="button"
@@ -588,7 +587,7 @@ export default function SchoolWorkspaceClient({
                       : 'bg-[#181818] border-neutral-700/80 text-neutral-300 hover:text-[#ededed] hover:border-slate-500'
                   }`}
                 >
-                  👖 Trouser Length (Wando ↓)
+                  Trouser Length (Wando ↓)
                 </button>
                 {cuttingSort !== 'NONE' && (
                   <button
@@ -671,10 +670,10 @@ export default function SchoolWorkspaceClient({
                           onChange={(e) => handleSingleAssign(st.id, e.target.value)}
                           className="px-2.5 py-1 rounded-lg bg-[#181818] border border-neutral-700/80 hover:border-amber-500/50 text-xs text-slate-200 focus:outline-none focus:border-neutral-500 cursor-pointer disabled:opacity-50"
                         >
-                          <option value="">🏢 Central Atelier (Unassigned)</option>
+                          <option value="">Central Atelier (Unassigned)</option>
                           {availableShops.map((shop: any) => (
                             <option key={shop.id} value={shop.id}>
-                              📍 {shop.name}
+                              {shop.name}
                             </option>
                           ))}
                         </select>

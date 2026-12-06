@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 
@@ -112,7 +112,7 @@ export default function LinkGeneratorClient({ fabrics, siteUrl }: Props) {
                       cursor: 'pointer',
                     }}
                   >
-                    {isCopiedLink ? '✓ Copied URL' : 'Copy URL 🔗'}
+                    {isCopiedLink ? '✓ Copied URL' : 'Copy URL '}
                   </button>
                   <button
                     type="button"
@@ -128,7 +128,7 @@ export default function LinkGeneratorClient({ fabrics, siteUrl }: Props) {
                       cursor: 'pointer',
                     }}
                   >
-                    {isCopiedMessage ? '✓ Copied WhatsApp Message' : 'Copy Full WhatsApp Message 💬'}
+                    {isCopiedMessage ? '✓ Copied WhatsApp Message' : 'Copy Full WhatsApp Message '}
                   </button>
                 </div>
               </div>
