@@ -863,7 +863,7 @@ export default function OrderCatalogClient({
                 );
               })()
             )}
-            </div>
+            </section>
 
             {/* 2. Embroidery / Artwork Selector */}
             <div>
