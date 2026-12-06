@@ -863,7 +863,195 @@ export default function OrderCatalogClient({
                 );
               })()
             )}
-            </section>
+          </section>
+        );
+      })()}
+      {/* Selected Fabric Banner on Step 1+ */}
+      {currentStep >= 1 && (
+        <div style={{ marginBottom: '18px', padding: '12px 16px', borderRadius: '12px', background: '#fffbeb', border: '1px solid #fde68a', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {selectedFabric?.image_url && (
+              <img src={selectedFabric.image_url} alt={selectedFabric.title} style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }} />
+            )}
+            <div style={{ fontSize: '0.86rem', color: '#0f172a' }}>
+              {selectedFabric ? (
+                <>
+                  <strong>Selected Fabric:</strong> {selectedFabric.title}{' '}
+                  <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#b45309' }}>({selectedFabric.item_code})</span> • ₦{Number(selectedFabric.price_ngn || 0).toLocaleString()}/yard
+                </>
+              ) : (
+                <span><strong>Fabric:</strong> Bringing My Own Fabric</span>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCurrentStep(0)}
+            style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #f59e0b', background: '#ffffff', color: '#92400e', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}
+          >
+            ← Change Fabric
+          </button>
+        </div>
+      )}
+
+      {/* ==================== STEP 1: CATALOG & STICKY SUMMARY ==================== */}
+      {currentStep === 1 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '28px', alignItems: 'start' }}>
+          {/* Main Selectors Column */}
+          <div style={{ display: 'grid', gap: '32px' }}>
+            
+              {/* 1. High-Visibility Customer Identification Card */}
+              <div
+                ref={customerInfoRef}
+                style={{
+                  background: 'linear-gradient(135deg, #fffbeb 0%, #ffffff 55%, #f8fafc 100%)',
+                  padding: '22px',
+                  borderRadius: '16px',
+                  border: highlightContact ? '2.5px solid #dc2626' : '2px solid #f59e0b',
+                  boxShadow: highlightContact
+                    ? '0 10px 28px rgba(220, 38, 38, 0.16)'
+                    : '0 8px 24px rgba(245, 158, 11, 0.12)',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ width: '28px', height: '28px', borderRadius: '8px', background: '#0f172a', color: '#fbbf24', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '0.85rem' }}>
+                      1
+                    </span>
+                    <h2 style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0f172a', margin: 0 }}>
+                      Customer Information
+                    </h2>
+                  </div>
+
+                  {customerName.trim() && customerPhone.trim() ? (
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#15803d', background: '#dcfce7', border: '1px solid #86efac', padding: '4px 10px', borderRadius: '9999px' }}>
+                      ✓ Contact Details Ready
+                    </span>
+                  ) : (
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#92400e', background: '#fef3c7', border: '1px solid #fcd34d', padding: '4px 10px', borderRadius: '9999px' }}>
+                      ★ Required First Step
+                    </span>
+                  )}
+                </div>
+
+                <p style={{ margin: '0 0 14px', fontSize: '0.83rem', color: '#475569' }}>
+                  Enter your name and active phone number so we can save your measurements and generate your order tracking receipt.
+                </p>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+                  <label style={{ display: 'grid', gap: '6px' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>
+                      Full Name <span style={{ color: '#dc2626' }}>*</span>
+                    </span>
+                    <input
+                      ref={nameInputRef} enterKeyHint="next" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); phoneInputRef.current?.focus(); } }}
+                      type="text"
+                      placeholder="e.g. Sani Musa"
+                      value={customerName}
+                      onChange={(e) => {
+                        setCustomerName(e.target.value);
+                        if (errorMessage) setErrorMessage('');
+                        if (highlightContact && e.target.value.trim() && customerPhone.trim()) setHighlightContact(false);
+                      }}
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '10px',
+                        border: highlightContact && !customerName.trim() ? '2px solid #dc2626' : '1.5px solid #cbd5e1',
+                        background: '#ffffff',
+                        fontSize: '0.96rem',
+                        fontWeight: 600,
+                        color: '#0f172a',
+                      }}
+                    />
+                  </label>
+                  <label style={{ display: 'grid', gap: '6px' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>
+                      WhatsApp / Phone Number <span style={{ color: '#dc2626' }}>*</span>
+                    </span>
+                    <input
+                      ref={phoneInputRef} inputMode="tel" enterKeyHint="go" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleProceedToStep2(); } }}
+                      type="tel"
+                      placeholder="e.g. 08012345678"
+                      value={customerPhone}
+                      onChange={(e) => {
+                        setCustomerPhone(e.target.value);
+                        if (errorMessage) setErrorMessage('');
+                        if (highlightContact && customerName.trim() && e.target.value.trim()) setHighlightContact(false);
+                      }}
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '10px',
+                        border: highlightContact && !customerPhone.trim() ? '2px solid #dc2626' : '1.5px solid #cbd5e1',
+                        background: '#ffffff',
+                        fontSize: '0.96rem',
+                        fontWeight: 600,
+                        color: '#0f172a',
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* 1. Style Selector */}
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#1e293b', margin: 0 }}>
+                  2. Select Tailoring Garment
+                </h2>
+                {selectedStyle && (
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#16a34a', background: '#dcfce7', padding: '3px 10px', borderRadius: '20px' }}>
+                    ✓ {selectedStyle.name} Selected
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '16px' }}>
+                {styles.map((st: any) => {
+                  const isSelected = selectedStyle?.id === st.id;
+                  const price = Number(st.sewing_charge ?? st.base_price ?? 0);
+                  return (
+                    <div
+                      key={st.id}
+                      onClick={() => setSelectedStyle(st)}
+                      style={{
+                        border: isSelected ? '2.5px solid #0f172a' : '1px solid #e2e8f0',
+                        borderRadius: '14px',
+                        padding: '12px',
+                        cursor: 'pointer',
+                        background: isSelected ? '#f8fafc' : '#ffffff',
+                        boxShadow: isSelected ? '0 6px 16px rgba(15,23,42,0.1)' : '0 1px 3px rgba(0,0,0,0.02)',
+                        transition: 'all 0.15s ease-in-out',
+                        position: 'relative',
+                      }}
+                    >
+                      {st.image_url ? (
+                        <div
+                          style={{ position: 'relative', width: '100%', height: '170px', borderRadius: '10px', overflow: 'hidden', marginBottom: '10px' }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPreviewItem({ url: st.image_url, title: st.name, price });
+                          }}
+                        >
+                          <Image src={st.image_url} alt={st.name} fill style={{ objectFit: 'cover' }} />
+                          <span style={{ position: 'absolute', bottom: '6px', right: '6px', background: 'rgba(15,23,42,0.75)', color: '#fff', fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                            🔍 Zoom
+                          </span>
+                        </div>
+                      ) : (
+                        <div style={{ width: '100%', height: '170px', borderRadius: '10px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px', color: '#94a3b8', fontSize: '0.85rem' }}>
+                          No Preview
+                        </div>
+                      )}
+                      <h3 style={{ fontSize: '0.98rem', fontWeight: 800, margin: '2px 0', color: '#0f172a' }}>{st.name}</h3>
+                      <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', fontWeight: 700 }}>
+                        ₦{price.toLocaleString()}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
 
             {/* 2. Embroidery / Artwork Selector */}
             <div>
