@@ -793,27 +793,6 @@ export default function OrderCatalogClient({
                                   ({groupItems.length})
                                 </span>
                               </div>
-                              {hasMore && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setFabricCategory(cat);
-                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                  }}
-                                  style={{
-                                    padding: '5px 12px',
-                                    borderRadius: '9999px',
-                                    border: '1px solid #cbd5e1',
-                                    background: '#ffffff',
-                                    color: '#0f172a',
-                                    fontWeight: 700,
-                                    fontSize: '0.78rem',
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  See more →
-                                </button>
-                              )}
                             </div>
 
                             <div
