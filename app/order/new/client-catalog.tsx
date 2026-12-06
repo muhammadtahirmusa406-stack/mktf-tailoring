@@ -668,7 +668,7 @@ export default function OrderCatalogClient({
                 No fabrics match your search or category filter.
               </div>
             ) : (
-              {(() => {
+              (() => {
                 const renderFabricCard = (fab: any) => {
                   const isPicked = selectedFabric?.id === fab.id;
                   return (
@@ -861,7 +861,7 @@ export default function OrderCatalogClient({
                     {filteredFabrics.map((fab: any) => renderFabricCard(fab))}
                   </div>
                 );
-              })()}
+              })()
             </div>
 
             {/* 2. Embroidery / Artwork Selector */}
