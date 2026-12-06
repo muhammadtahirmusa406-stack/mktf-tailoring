@@ -86,7 +86,12 @@ export default function Navbar({ role }: { role?: string }) {
     currentPath === '/staff/register' ||
     currentPath.startsWith('/staff/register');
 
-  if (isAuthRoute) {
+  if (
+    isAuthRoute ||
+    currentPath.startsWith('/partner/choose') ||
+    currentPath.startsWith('/vendor') ||
+    currentPath.startsWith('/catalogue')
+  ) {
     return null;
   }
 
