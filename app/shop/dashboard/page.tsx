@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/utils/supabase-server';
 import ShopFloorClient from './shop-floor-client';
+import FabricHandoverPanel from './fabric-handover-panel';
 
 export const dynamic = 'force-dynamic';
 
@@ -173,6 +174,13 @@ export default async function ChildShopDashboardPage({
               + New Intake </Link>
           </div>
         </div>
+
+        {/* Fabric Handover (QR / PIN) */}
+        <FabricHandoverPanel
+          pendingOrders={(branchOrders || []).filter(
+            (o: any) => o.payment_status === 'paid' && o.fabric_handover_status === 'pending'
+          )}
+        />
 
         {/* Client Floor Board */}
         <ShopFloorClient
