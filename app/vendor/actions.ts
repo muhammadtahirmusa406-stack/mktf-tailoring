@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { listNigerianBanks, resolveNigerianBankAccount, createTransferRecipient } from '@/lib/paystack';
 
 export async function applyVendorPartnerAction(formData: FormData): Promise<{ success: boolean; error?: string }> {
   const supabase = await createClient();
@@ -259,4 +260,85 @@ export async function bulkDeleteMarketplaceItemsAction(
   revalidatePath('/catalogue');
   revalidatePath('/order/new');
   return { success: true };
+}
+
+export async function getNigerianBanksAction(): Promise<{
+  success: boolean;
+  banks?: Array<{ name: string; code: string }>;
+  error?: string;
+}> {
+  try {
+    const banks = await listNigerianBanks();
+    const activeBanks = banks
+      .filter((b) => b.active)
+      .map((b) => ({ name: b.name, code: b.code }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return { success: true, banks: activeBanks };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to load Nigerian banks.' };
+  }
+}
+
+export async function saveVendorBankAccountAction(params: {
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  payoutMode?: 'instant' | 'daily_batch';
+}): Promise<{
+  success: boolean;
+  accountName?: string;
+  recipientCode?: string;
+  error?: string;
+}> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { success: false, error: 'Please sign in first.' };
+  }
+
+  const accountNumber = params.accountNumber.replace(/\D/g, '');
+  if (accountNumber.length !== 10) {
+    return { success: false, error: 'Account number must be exactly 10 digits (NUBAN).' };
+  }
+  if (!params.bankCode || !params.bankName) {
+    return { success: false, error: 'Please select your bank.' };
+  }
+
+  try {
+    // 1. Verify account name with Paystack
+    const resolved = await resolveNigerianBankAccount(accountNumber, params.bankCode);
+
+    // 2. Register Paystack Transfer Recipient
+    const recipient = await createTransferRecipient({
+      name: resolved.account_name,
+      accountNumber: resolved.account_number,
+      bankCode: params.bankCode,
+    });
+
+    // 3. Save to vendor_partners
+    const { error } = await supabase
+      .from('vendor_partners')
+      .update({
+        bank_name: params.bankName,
+        bank_code: params.bankCode,
+        account_number: resolved.account_number,
+        account_name: resolved.account_name,
+        paystack_recipient_code: recipient.recipient_code,
+        payout_mode: params.payoutMode || 'instant',
+      })
+      .eq('owner_profile_id', user.id);
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath('/vendor/dashboard');
+    return {
+      success: true,
+      accountName: resolved.account_name,
+      recipientCode: recipient.recipient_code,
+    };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Could not verify bank account with Paystack.' };
+  }
 }
