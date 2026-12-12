@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { FormEvent, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -259,6 +259,7 @@ function LoginForm() {
             </div>
 
             <button
+              suppressHydrationWarning
               type="submit"
               disabled={loading}
               className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition shadow-lg disabled:opacity-50 mt-2"

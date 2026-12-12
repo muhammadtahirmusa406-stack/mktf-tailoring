@@ -238,10 +238,16 @@ export default function KeyboardAndTouchManager() {
       }
     };
 
-    enhanceDom();
-    const observer = new MutationObserver(() => enhanceDom());
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    let observer: MutationObserver | null = null;
+    const rafId = window.requestAnimationFrame(() => {
+      enhanceDom();
+      observer = new MutationObserver(() => enhanceDom());
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
   }, [pathname]);
 
   // 2. Listen for custom open event from Admin Sidebar Rail
