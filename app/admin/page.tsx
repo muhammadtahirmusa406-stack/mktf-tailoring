@@ -30,11 +30,9 @@ export default async function AdminDashboardPage() {
   const [
     { data: ordersData },
     { data: shopsData },
-    { data: profilesData }
   ] = await Promise.all([
     supabase.from('orders').select('id, order_reference, customer_name, total_price, amount_paid, payment_status, status, child_shop_id, created_at').order('created_at', { ascending: false }),
     supabase.from('child_shops').select('*').order('created_at', { ascending: false }),
-    supabase.from('profiles').select('id, full_name, email, role')
   ]);
 
   const orders = ordersData || [];
@@ -117,7 +115,7 @@ export default async function AdminDashboardPage() {
         </div>
 
         {/* Quick Operations Links */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-neutral-800/80/80">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-neutral-800/80">
           <Link
             href="/admin/school-projects"
             className="p-5 rounded-2xl bg-[#181818]/80 hover:bg-[#181818] border border-neutral-800/80 hover:border-amber-500/40 transition group"
@@ -150,7 +148,7 @@ export default async function AdminDashboardPage() {
           </Link>
         </div>
         {/* Bottom System Footer */}
-        <div className="pt-8 pb-4 border-t border-neutral-800/80/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="pt-8 pb-4 border-t border-neutral-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div>
             <span>MKTF Tailoring Workshop System • Operational Suite</span>
           </div>

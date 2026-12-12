@@ -10,7 +10,7 @@ export default async function PriceGroupsPage() {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles').select('role').eq('id', user.id).single();
-  if (profileError || profile?.role !== 'admin') redirect('/dashboard');
+  if (profileError || !['admin', 'master_admin'].includes((profile?.role || '').toLowerCase())) redirect('/dashboard');
 
   const [categoriesResult, stylesResult] = await Promise.all([
     supabase.from('design_categories').select('id, name').order('display_order', { ascending: true }),

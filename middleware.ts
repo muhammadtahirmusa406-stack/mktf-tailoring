@@ -8,7 +8,7 @@ export async function middleware(request: NextRequest) {
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)!,
     {
       cookies: {
         getAll() {
@@ -41,11 +41,18 @@ export async function middleware(request: NextRequest) {
     path.startsWith('/staff/branch-floor') ||
     path.startsWith('/staff/school-projects');
 
-  const isAdminRoute = path.startsWith('/admin');
+  const isOrderPrintRoute = /^\/admin\/orders\/[^/]+\/print$/.test(path);
+  const isAdminRoute = path.startsWith('/admin') && !isOrderPrintRoute;
+
+  const isAuthenticatedRoute =
+    path.startsWith('/vendor/dashboard') ||
+    path.startsWith('/dashboard') ||
+    path.startsWith('/profile') ||
+    path.startsWith('/orders');
 
   // 1. Unauthenticated gatekeeping
   if (!user) {
-    if (isAdminRoute) {
+    if (isAdminRoute || isOrderPrintRoute || isAuthenticatedRoute) {
       const redirectUrl = new URL('/login', request.url);
       redirectUrl.searchParams.set('next', path);
       return NextResponse.redirect(redirectUrl);
@@ -67,18 +74,25 @@ export async function middleware(request: NextRequest) {
 
   const role = (profile?.role || '').toLowerCase();
   const isAdmin = role === 'admin' || role === 'master_admin';
+  const isStaff = role === 'tailor' || role === 'child_shop' || role === 'staff';
+  const isVendor = role === 'vendor' || role === 'fabric_dealer' || role === 'design_creator';
 
-  // Prevent artisans / branch accounts from accessing admin endpoints
+  // Prevent non-admin accounts from accessing admin endpoints
   if (isAdminRoute && !isAdmin) {
-    return NextResponse.redirect(new URL('/shop/dashboard', request.url));
+    const fallback = isStaff ? '/shop/dashboard' : isVendor ? '/vendor/dashboard' : '/dashboard';
+    return NextResponse.redirect(new URL(fallback, request.url));
   }
 
   // 3. Prevent logged-in users from viewing login pages again
   if (path === '/staff/login' || path === '/login') {
     if (isAdmin) {
       return NextResponse.redirect(new URL('/admin/orders', request.url));
-    } else {
+    } else if (isStaff) {
       return NextResponse.redirect(new URL('/shop/dashboard', request.url));
+    } else if (isVendor) {
+      return NextResponse.redirect(new URL('/vendor/dashboard', request.url));
+    } else {
+      return NextResponse.redirect(new URL('/dashboard', request.url));
     }
   }
 

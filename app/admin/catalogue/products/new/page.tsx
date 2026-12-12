@@ -19,7 +19,7 @@ export default async function AddProductPage() {
     .eq('id', user.id)
     .single();
 
-  if (error || profile?.role !== 'admin') {
+  if (error || !['admin', 'master_admin'].includes((profile?.role || '').toLowerCase())) {
     redirect('/dashboard');
   }
 

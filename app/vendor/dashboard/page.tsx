@@ -32,10 +32,10 @@ export default async function VendorDashboardPage() {
     supabase
       .from('orders')
       .select(
-        'id, order_code, customer_name, fabric_amount_ngn, payment_status, fabric_handover_pin, fabric_handover_token, fabric_handover_status, dealer_payout_status, design_notes, created_at'
+        'id, order_reference, customer_name, fabric_amount_ngn, payment_status, fabric_handover_pin, fabric_handover_token, fabric_handover_status, dealer_payout_status, design_notes, created_at'
       )
       .eq('vendor_id', vendor.id)
-      .eq('payment_status', 'paid')
+      .in('payment_status', ['paid', '100%_FULLY_PAID', '50%_DEPOSIT_PAID'])
       .order('created_at', { ascending: false }),
   ]);
 

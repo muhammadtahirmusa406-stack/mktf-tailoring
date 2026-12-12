@@ -28,7 +28,7 @@ export default async function EditFabricPage({
     .eq('id', user.id)
     .single();
 
-  if (profileError || profile?.role !== 'admin') {
+  if (profileError || !['admin', 'master_admin'].includes((profile?.role || '').toLowerCase())) {
     redirect('/dashboard');
   }
 

@@ -39,7 +39,10 @@ export default async function BranchSchoolProjectsPage({
       ? allShops?.find((s: any) => s.id === resolvedParams.shopId) || allShops?.[0]
       : allShops?.[0];
   } else {
-    activeShop = (allShops || []).find((s: any) => s.id === profile?.child_shop_id) || allShops?.[0];
+    activeShop =
+      (allShops || []).find((s: any) => s.id === profile?.child_shop_id) ||
+      (allShops || []).find((s: any) => s.owner_profile_id === user.id && s.status === 'active') ||
+      null;
   }
 
   if (!activeShop) {

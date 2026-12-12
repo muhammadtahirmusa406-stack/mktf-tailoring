@@ -11,7 +11,7 @@ export default async function AddDesignPage({ params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login');
   const { data: profile, error: profileError } = await supabase.from('profiles').select('role').eq('id', user.id).single();
-  if (profileError || profile?.role !== 'admin') redirect('/dashboard');
+  if (profileError || !['admin', 'master_admin'].includes((profile?.role || '').toLowerCase())) redirect('/dashboard');
 
   const { data: category, error } = await supabase.from('design_categories').select('id, name, is_active').eq('id', categoryId).maybeSingle();
   if (!category && !error) notFound();

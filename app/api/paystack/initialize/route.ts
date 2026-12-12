@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase-server';
 import { initializePaystackPayment } from '@/lib/paystack';
+import { isUuid } from '@/lib/security/auth-guards';
 
 export async function POST(request: Request) {
   try {
@@ -13,17 +14,27 @@ export async function POST(request: Request) {
     }
 
     const supabase = await createClient();
-    const { data: order, error } = await supabase
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const baseQuery = supabase
       .from('orders')
-      .select('id, order_reference, total_price, payment_status')
-      .or(`id.eq.${orderId},order_reference.eq.${orderId}`)
-      .single();
+      .select('id, order_reference, customer_id, total_price, payment_status');
+    const { data: order, error } = await (isUuid(orderId)
+      ? baseQuery.eq('id', orderId)
+      : baseQuery.eq('order_reference', orderId)
+    ).single();
 
     if (error || !order) {
       return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
     }
 
-    if (order.payment_status === 'paid') {
+    if (order.customer_id && (!user || user.id !== order.customer_id)) {
+      return NextResponse.json({ error: 'Unauthorized: Order belongs to another account.' }, { status: 403 });
+    }
+
+    if (order.payment_status === 'paid' || order.payment_status === '100%_FULLY_PAID') {
       return NextResponse.json({ error: 'Order is already paid.' }, { status: 400 });
     }
 

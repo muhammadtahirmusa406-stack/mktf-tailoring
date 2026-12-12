@@ -178,7 +178,9 @@ export default async function ChildShopDashboardPage({
         {/* Fabric Handover (QR / PIN) */}
         <FabricHandoverPanel
           pendingOrders={(branchOrders || []).filter(
-            (o: any) => o.payment_status === 'paid' && o.fabric_handover_status === 'pending'
+            (o: any) =>
+              ['paid', '100%_FULLY_PAID', '50%_DEPOSIT_PAID'].includes(o.payment_status) &&
+              o.fabric_handover_status === 'pending'
           )}
         />
 

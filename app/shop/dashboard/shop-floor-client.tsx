@@ -88,7 +88,7 @@ export default function ShopFloorClient({ initialOrders, shopName, shopId }: any
             >
               {/* Card Header */}
               <div>
-                <div className="flex items-center justify-between border-b border-neutral-800/80/80 pb-3">
+                <div className="flex items-center justify-between border-b border-neutral-800/80 pb-3">
                   <div>
                     <span className="text-[10px] uppercase font-medium text-slate-500">Job Reference</span>
                     <p className="text-base font-medium tracking-tight text-neutral-400 font-mono">{ord.order_reference}</p>
@@ -102,6 +102,14 @@ export default function ShopFloorClient({ initialOrders, shopName, shopId }: any
                   <div>
                     <p className="text-sm font-medium text-slate-100">{ord.customer_name}</p>
                     <p className="text-xs text-neutral-400 font-mono mt-0.5">{ord.customer_phone}</p>
+                    {(ord.yards ?? ord.customer_measurements?.yards_ordered) && (
+                      <p className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[11px] font-semibold text-amber-300 font-mono">
+                        ✂️ {ord.yards ?? ord.customer_measurements?.yards_ordered} yards
+                        {(ord.recipient_category ?? ord.customer_measurements?.recipient_category)
+                          ? ` • ${String(ord.recipient_category ?? ord.customer_measurements?.recipient_category).toUpperCase()}`
+                          : ''}
+                      </p>
+                    )}
                   </div>
 
                   {/* Style Cut & Embroidery Design Previews */}
@@ -135,7 +143,7 @@ export default function ShopFloorClient({ initialOrders, shopName, shopId }: any
 
                 {/* Measurements Summary Chips */}
                 {ord.customer_measurements && (
-                  <div className="mt-3 p-3 rounded-xl bg-[#121212] border border-neutral-800/80/80">
+                  <div className="mt-3 p-3 rounded-xl bg-[#121212] border border-neutral-800/80">
                     <p className="text-[10px] font-medium uppercase text-slate-500 mb-1.5">Artisan Dimensions</p>
                     <div className="grid grid-cols-3 gap-2 text-center text-xs">
                       {Object.entries(ord.customer_measurements).slice(0, 8).map(([k, v]: [string, any], idx: number) => (
@@ -150,7 +158,7 @@ export default function ShopFloorClient({ initialOrders, shopName, shopId }: any
               </div>
 
               {/* Financial & Customer Delivery Request Banner */}
-              <div className="pt-2 border-t border-neutral-800/80/80 space-y-2 text-xs">
+              <div className="pt-2 border-t border-neutral-800/80 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-neutral-400">Balance:</span>
                   <span className={`font-medium ${isPaid ? 'text-emerald-400' : 'text-rose-400'}`}>

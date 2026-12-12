@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -20,7 +20,7 @@ export default async function AdminCataloguePage() {
     .eq('id', user.id)
     .single();
 
-  if (profileError || profile?.role !== 'admin') {
+  if (profileError || !['admin', 'master_admin'].includes((profile?.role || '').toLowerCase())) {
     redirect('/dashboard');
   }
 
@@ -44,25 +44,26 @@ export default async function AdminCataloguePage() {
     );
   }
 
-  const fabricsWithImages = await Promise.all(
-    (fabrics ?? []).map(async (fabric) => {
-      if (!fabric.image_url) {
-        return {
-          ...fabric,
-          signedImageUrl: null,
-        };
+  const imagePaths = (fabrics ?? [])
+    .map((f) => f.image_url)
+    .filter((p): p is string => Boolean(p));
+
+  const signedUrlMap = new Map<string, string>();
+  if (imagePaths.length > 0) {
+    const { data: signedUrls } = await supabase.storage
+      .from('fabrics')
+      .createSignedUrls(imagePaths, 3600);
+    for (const entry of signedUrls ?? []) {
+      if (entry.path && entry.signedUrl) {
+        signedUrlMap.set(entry.path, entry.signedUrl);
       }
+    }
+  }
 
-      const { data: signedUrlData } = await supabase.storage
-        .from('fabrics')
-        .createSignedUrl(fabric.image_url, 3600);
-
-      return {
-        ...fabric,
-        signedImageUrl: signedUrlData?.signedUrl ?? null,
-      };
-    })
-  );
+  const fabricsWithImages = (fabrics ?? []).map((fabric) => ({
+    ...fabric,
+    signedImageUrl: fabric.image_url ? signedUrlMap.get(fabric.image_url) ?? null : null,
+  }));
 
   return (
     <main
@@ -72,7 +73,7 @@ export default async function AdminCataloguePage() {
         padding: '20px',
       }}
     >
-      <Link href="/dashboard">← Back to Dashboard</Link>
+      <Link href="/admin">← Back to Admin</Link>
 
       <div
         style={{

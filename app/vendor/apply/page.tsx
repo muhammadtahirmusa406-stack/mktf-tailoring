@@ -8,7 +8,7 @@ import { applyVendorPartnerAction } from '../actions';
 function VendorApplyForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialType = searchParams.get('type') === 'design_creator' ? 'design_creator' : 'fabric_dealer';
+  const initialType = searchParams?.get('type') === 'design_creator' ? 'design_creator' : 'fabric_dealer';
 
   const [partnerType, setPartnerType] = useState<'fabric_dealer' | 'design_creator'>(initialType);
   const [loading, setLoading] = useState(false);

@@ -88,7 +88,8 @@ export async function registerChildShopAction(formData: FormData) {
       return { success: false, error: 'All fields are required.' };
     }
 
-    if (secretCode !== '@MKTF2026') {
+    const expectedKey = process.env.STAFF_REGISTRATION_KEY || '@MKTF2026';
+    if (secretCode !== expectedKey) {
       return { success: false, error: 'Invalid MKTF Master Access Key. Contact Master HQ.' };
     }
 

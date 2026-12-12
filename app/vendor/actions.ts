@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { requireVendor } from '@/lib/security/auth-guards';
 import { revalidatePath } from 'next/cache';
 import { listNigerianBanks, resolveNigerianBankAccount, createTransferRecipient } from '@/lib/paystack';
 
@@ -127,11 +128,14 @@ export async function uploadMarketplaceItemAction(
 }
 
 export async function toggleItemAvailabilityAction(itemId: string, nextState: boolean) {
-  const supabase = await createClient();
-  const { error } = await supabase
+  const auth = await requireVendor();
+  if (!auth.ok) return { success: false, error: auth.error };
+
+  const { error } = await auth.supabase
     .from('marketplace_items')
     .update({ is_available: nextState })
-    .eq('id', itemId);
+    .eq('id', itemId)
+    .eq('vendor_id', auth.vendor.id);
 
   if (error) return { success: false, error: error.message };
   revalidatePath('/vendor/dashboard');
@@ -140,11 +144,14 @@ export async function toggleItemAvailabilityAction(itemId: string, nextState: bo
 }
 
 export async function deleteMarketplaceItemAction(itemId: string) {
-  const supabase = await createClient();
-  const { error } = await supabase
+  const auth = await requireVendor();
+  if (!auth.ok) return { success: false, error: auth.error };
+
+  const { error } = await auth.supabase
     .from('marketplace_items')
     .delete()
-    .eq('id', itemId);
+    .eq('id', itemId)
+    .eq('vendor_id', auth.vendor.id);
 
   if (error) return { success: false, error: error.message };
   revalidatePath('/vendor/dashboard');

@@ -10,7 +10,7 @@ async function requireAdmin() {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw new Error('Please sign in again to manage designs.');
   const { data: profile, error: profileError } = await supabase.from('profiles').select('role').eq('id', user.id).single();
-  if (profileError || profile?.role !== 'admin') throw new Error('Only an admin can manage designs.');
+  if (profileError || !['admin', 'master_admin'].includes((profile?.role || '').toLowerCase())) throw new Error('Only an admin can manage designs.');
   return { supabase, user };
 }
 

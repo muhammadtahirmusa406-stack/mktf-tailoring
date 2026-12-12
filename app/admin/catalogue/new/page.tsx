@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import AddFabricForm from './AddFabricForm';
@@ -20,7 +20,7 @@ export default async function AddFabricPage() {
     .eq('id', user.id)
     .single();
 
-  if (error || profile?.role !== 'admin') {
+  if (error || !['admin', 'master_admin'].includes((profile?.role || '').toLowerCase())) {
     redirect('/dashboard');
   }
 

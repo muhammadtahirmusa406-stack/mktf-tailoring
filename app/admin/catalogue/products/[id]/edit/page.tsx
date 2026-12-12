@@ -13,7 +13,7 @@ export default async function EditProductPage({ params }: Props) {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles').select('role').eq('id', user.id).single();
-  if (profileError || profile?.role !== 'admin') redirect('/dashboard');
+  if (profileError || !['admin', 'master_admin'].includes((profile?.role || '').toLowerCase())) redirect('/dashboard');
 
   const { data: product, error: productError } = await supabase
     .from('fabric_products')

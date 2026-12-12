@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { getGridDensity } from '@/lib/ui/grid-density';
 import {
   uploadMarketplaceItemAction,
@@ -43,6 +44,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggeredRef = useRef(false);
 
+  const router = useRouter();
   const [logoUrl, setLogoUrl] = useState<string | null>(vendor.logo_url || null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [selectedCount, setSelectedCount] = useState(0);
@@ -134,7 +136,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
       setMessage({ type: 'err', text: res.error || 'Bulk update failed.' });
       return;
     }
-    window.location.reload();
+    setSelectedIds([]);
+    router.refresh();
   }
 
   async function handleBulkDelete() {
@@ -148,7 +151,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
       setMessage({ type: 'err', text: res.error || 'Bulk delete failed.' });
       return;
     }
-    window.location.reload();
+    setSelectedIds([]);
+    router.refresh();
   }
 
   async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -206,14 +210,14 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
       type: 'ok',
       text: `Published ${res.uploadedCount || 1} photo${(res.uploadedCount || 1) === 1 ? '' : 's'} to MKTF Catalogue (${rangeLabel})!`,
     });
-    window.location.reload();
+    router.refresh();
   }
 
   async function handleToggle(item: Item) {
     setBusyId(item.id);
     await toggleItemAvailabilityAction(item.id, !item.is_available);
     setBusyId(null);
-    window.location.reload();
+    router.refresh();
   }
 
   async function handleDelete(item: Item) {
@@ -221,7 +225,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
     setBusyId(item.id);
     await deleteMarketplaceItemAction(item.id);
     setBusyId(null);
-    window.location.reload();
+    router.refresh();
   }
 
   return (

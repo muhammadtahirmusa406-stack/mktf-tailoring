@@ -16,6 +16,7 @@ type VendorBankInfo = {
 
 type DispatchOrder = {
   id: string;
+  order_reference?: string | null;
   order_code?: string | null;
   customer_name?: string | null;
   fabric_amount_ngn?: number | null;
@@ -89,7 +90,7 @@ export default function PayoutDispatchPanel({
   };
 
   const handlePrintTag = (order: DispatchOrder) => {
-    const code = order.order_code || order.id.slice(0, 8).toUpperCase();
+    const code = order.order_reference || order.order_code || order.id.slice(0, 8).toUpperCase();
     const qrPayload = encodeURIComponent(
       JSON.stringify({ orderId: order.id, token: order.fabric_handover_token, pin: order.fabric_handover_pin })
     );
@@ -322,7 +323,7 @@ export default function PayoutDispatchPanel({
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {dispatchOrders.map((ord) => {
-              const code = ord.order_code || ord.id.slice(0, 8).toUpperCase();
+              const code = ord.order_reference || ord.order_code || ord.id.slice(0, 8).toUpperCase();
               const isConfirmed = ord.fabric_handover_status === 'confirmed';
               const isPaidOut = ord.dealer_payout_status === 'paid';
               return (

@@ -1,10 +1,14 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/security/auth-guards';
 import { revalidatePath } from 'next/cache';
 
 export async function updateVendorStatusAction(vendorId: string, status: 'active' | 'suspended' | 'pending') {
-  const supabase = await createClient();
+  const auth = await requireAdmin();
+  if (!auth.ok) return { success: false, error: auth.error };
+
+  const supabase = auth.supabase;
   const { error } = await supabase
     .from('vendor_partners')
     .update({ status })
@@ -24,10 +28,12 @@ export async function approveVendorApplicationAction(formData: FormData) {
 }
 
 export async function declineVendorApplicationAction(formData: FormData) {
+  const auth = await requireAdmin();
+  if (!auth.ok) return;
+
   const vendorId = formData.get('vendorId') as string;
   if (!vendorId) return;
-  const supabase = await createClient();
-  await supabase.from('vendor_partners').delete().eq('id', vendorId);
+  await auth.supabase.from('vendor_partners').delete().eq('id', vendorId);
   revalidatePath('/admin/shops');
   revalidatePath('/admin/vendors');
   revalidatePath('/catalogue');

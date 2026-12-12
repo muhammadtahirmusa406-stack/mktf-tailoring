@@ -1,7 +1,7 @@
 'use server';
 
-import { createClient } from '@/utils/supabase-server';
 import { revalidatePath } from 'next/cache';
+import { isUuid, requireAdmin, requireStaff } from '@/lib/security/auth-guards';
 
 export type ActionResult = {
   success: boolean;
@@ -17,16 +17,26 @@ export async function updateOrderStatusAction(
     return { success: false, error: 'Order reference and target status are required.' };
   }
 
-  const supabase = await createClient();
+  const auth = await requireStaff();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const supabase = auth.supabase;
 
-  const { data: order, error: fetchError } = await supabase
+  const baseQuery = supabase
     .from('orders')
-    .select('id, order_reference, total_price, amount_paid, payment_status')
-    .or(`id.eq.${orderId},order_reference.eq.${orderId}`)
-    .single();
+    .select('id, order_reference, total_price, amount_paid, payment_status, child_shop_id');
+  const { data: order, error: fetchError } = await (isUuid(orderId)
+    ? baseQuery.eq('id', orderId)
+    : baseQuery.eq('order_reference', orderId)
+  ).single();
 
   if (fetchError || !order) {
     return { success: false, error: 'Order not found in workshop records.' };
+  }
+
+  if (!auth.isAdmin && order.child_shop_id !== auth.shopId) {
+    return { success: false, error: 'Unauthorized: Order is not assigned to your branch.' };
   }
 
   // Financial Gate: block READY FOR PICKUP and COMPLETED unless 100% paid
@@ -38,7 +48,10 @@ export async function updateOrderStatusAction(
     normalizedStatus === 'DELIVERED'
   ) {
     const balance = Number(order.total_price) - Number(order.amount_paid);
-    const isPaid = order.payment_status === '100%_FULLY_PAID' || balance <= 0;
+    const isPaid =
+      order.payment_status === '100%_FULLY_PAID' ||
+      order.payment_status === 'paid' ||
+      balance <= 0;
 
     if (!isPaid) {
       return {
@@ -79,17 +92,31 @@ export async function updateOrderStatusFormAction(formData: FormData): Promise<v
 }
 
 // 2. Confirm Final Cash Balance Payment
-export async function confirmFinalPaymentAction(orderId: string, totalPrice: number): Promise<ActionResult> {
-  const supabase = await createClient();
+export async function confirmFinalPaymentAction(orderId: string, _totalPrice?: number): Promise<ActionResult> {
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const supabase = auth.supabase;
+
+  const { data: order, error: fetchErr } = await supabase
+    .from('orders')
+    .select('id, total_price')
+    .eq('id', orderId)
+    .single();
+
+  if (fetchErr || !order) {
+    return { success: false, error: 'Order not found.' };
+  }
 
   const { error } = await supabase
     .from('orders')
     .update({
-      amount_paid: totalPrice,
+      amount_paid: order.total_price,
       payment_status: '100%_FULLY_PAID',
       updated_at: new Date().toISOString(),
     })
-    .eq('id', orderId);
+    .eq('id', order.id);
 
   if (error) {
     return { success: false, error: error.message };
@@ -114,14 +141,21 @@ export async function assignOrderToShopAction(
       return { success: false, error: 'Order reference is required.' };
     }
 
-    const supabase = await createClient();
-    const { error } = await supabase
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
+
+    const updateQuery = supabase
       .from('orders')
       .update({
         child_shop_id: shopId,
         updated_at: new Date().toISOString(),
-      })
-      .or(`id.eq.${orderId},order_reference.eq.${orderId}`);
+      });
+    const { error } = await (isUuid(orderId)
+      ? updateQuery.eq('id', orderId)
+      : updateQuery.eq('order_reference', orderId));
 
     if (error) {
       return { success: false, error: error.message };
@@ -156,7 +190,11 @@ export async function bulkAdvanceOrdersAction(
       return { success: false, advancedCount: 0, errors: ['No orders selected'] };
     }
 
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, advancedCount: 0, errors: [auth.error] };
+    }
+    const supabase = auth.supabase;
     const STAGES_SEQUENCE = ['NEW', 'CUTTING', 'EMBROIDERY', 'SEWING', 'READY FOR PICKUP', 'COMPLETED'];
 
     const { data: orders, error: fetchErr } = await supabase
@@ -225,7 +263,9 @@ export async function bulkUpdateOrderStatusAction(formData: FormData): Promise<v
   if (!rawRefs) return;
 
   const refs = rawRefs.split(',').map((r) => r.trim()).filter(Boolean);
-  const supabase = await createClient();
+  const auth = await requireAdmin();
+  if (!auth.ok) return;
+  const supabase = auth.supabase;
 
   const { data: matchingOrders } = await supabase
     .from('orders')
@@ -258,13 +298,17 @@ export async function confirmFullPaymentAction(orderId: string) {
     return { success: false, error: 'Order reference is required.' };
   }
 
-  const supabase = await createClient();
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const supabase = auth.supabase;
 
-  const { data: order, error: fetchError } = await supabase
-    .from('orders')
-    .select('id, total_price')
-    .or(`id.eq.${orderId},order_reference.eq.${orderId}`)
-    .single();
+  const baseQuery = supabase.from('orders').select('id, total_price');
+  const { data: order, error: fetchError } = await (isUuid(orderId)
+    ? baseQuery.eq('id', orderId)
+    : baseQuery.eq('order_reference', orderId)
+  ).single();
 
   if (fetchError || !order) {
     return { success: false, error: 'Order not found.' };
@@ -299,7 +343,11 @@ export async function sendCustomQuoteAction(
     return { success: false, error: 'Please enter a valid quoted amount greater than ₦0.' };
   }
 
-  const supabase = await createClient();
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const supabase = auth.supabase;
   const { data: order, error: fetchErr } = await supabase
     .from('orders')
     .select('id, negotiation_thread')

@@ -1,9 +1,14 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/security/auth-guards';
 
 export async function approveShopApplicationAction(formData: FormData) {
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    throw new Error(auth.error);
+  }
+
   const shopId = formData.get('shopId') as string;
   const ownerProfileId = formData.get('ownerProfileId') as string;
 
@@ -12,11 +17,7 @@ export async function approveShopApplicationAction(formData: FormData) {
     return;
   }
 
-  const supabase = await createClient();
-
-  // Verify current actor is admin
-  const { data: { user } } = await supabase.auth.getUser();
-  console.log('Action performed by user:', user?.id, user?.email);
+  const supabase = auth.supabase;
 
   // 1. Activate workshop
   const { error: shopError } = await supabase
@@ -46,6 +47,11 @@ export async function approveShopApplicationAction(formData: FormData) {
 }
 
 export async function rejectShopApplicationAction(formData: FormData) {
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    throw new Error(auth.error);
+  }
+
   const shopId = formData.get('shopId') as string;
 
   if (!shopId) {
@@ -53,7 +59,7 @@ export async function rejectShopApplicationAction(formData: FormData) {
     return;
   }
 
-  const supabase = await createClient();
+  const supabase = auth.supabase;
 
   // Find owner first so we can reset their profile role
   const { data: shop, error: fetchErr } = await supabase
@@ -98,12 +104,17 @@ export async function rejectShopApplicationAction(formData: FormData) {
 }
 
 export async function toggleShopStatusAction(formData: FormData) {
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    throw new Error(auth.error);
+  }
+
   const shopId = formData.get('shopId') as string;
   const currentStatus = formData.get('currentStatus') as string;
 
   if (!shopId) return;
 
-  const supabase = await createClient();
+  const supabase = auth.supabase;
   const nextStatus = currentStatus === 'active' ? 'inactive' : 'active';
 
   const { error } = await supabase

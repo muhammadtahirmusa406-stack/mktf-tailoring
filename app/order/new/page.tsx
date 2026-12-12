@@ -45,7 +45,7 @@ export default async function OrderBookingPage({
       .order('display_order', { ascending: true }),
     supabase
       .from('marketplace_items')
-      .select('id, item_code, title, category, price_ngn, unit_label, image_url, description, vendor_partners(business_name, location, logo_url)')
+      .select('id, vendor_id, item_code, title, category, price_ngn, unit_label, image_url, description, vendor_partners(business_name, location, logo_url)')
       .eq('item_type', 'fabric')
       .eq('is_available', true)
       .eq('is_hidden_by_admin', false)
@@ -59,6 +59,7 @@ export default async function OrderBookingPage({
       initialStyleMeasurements={styleMeasurements || []}
       initialFabrics={vendorFabrics || []}
       preselectedFabricCode={resolvedParams?.fabric || null}
+      preselectedDesignCode={resolvedParams?.design || null}
     />
   );
 }

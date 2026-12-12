@@ -28,7 +28,7 @@ async function verifyAdmin(supabase: ReturnType<typeof createClient>) {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw new Error('Please sign in again to manage price groups.');
   const { data: profile, error: profileError } = await supabase.from('profiles').select('role').eq('id', user.id).single();
-  if (profileError || profile?.role !== 'admin') throw new Error('Only an admin can manage price groups.');
+  if (profileError || !['admin', 'master_admin'].includes((profile?.role || '').toLowerCase())) throw new Error('Only an admin can manage price groups.');
 }
 
 function validPrice(value: string) {

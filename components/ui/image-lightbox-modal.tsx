@@ -62,9 +62,9 @@ export default function ImageLightboxModal({
           alt={alt}
           className="max-h-[85vh] max-w-full rounded-lg object-contain shadow-2xl border border-white/10"
         />
-        {alt && (
+        {displayTitle && (
           <p className="mt-3 text-center text-sm font-medium text-slate-200">
-            {alt}
+            {displayTitle}
           </p>
         )}
       </div>

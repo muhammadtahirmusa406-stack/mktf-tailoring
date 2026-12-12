@@ -122,7 +122,7 @@ export default function StaffRegisterPage() {
               style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1.5px solid #f59e0b', background: '#0f172a', color: '#ffffff', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box' }}
             />
             <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px', display: 'block' }}>
-              Default Code: <code>@MKTF2026</code>
+              Request the active branch registration key from Master HQ.
             </span>
           </div>
 

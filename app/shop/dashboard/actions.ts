@@ -1,8 +1,8 @@
 'use server';
 
-import { createClient } from '@/utils/supabase-server';
 import { revalidatePath } from 'next/cache';
 import { initiateDealerTransfer } from '@/lib/paystack';
+import { isUuid, requireStaff } from '@/lib/security/auth-guards';
 
 export async function updateShopOrderStatusAction(
   orderIdOrFormData: string | FormData,
@@ -24,17 +24,27 @@ export async function updateShopOrderStatusAction(
       return { success: false, error: 'Order ID and status are required' };
     }
 
-    const supabase = await createClient();
+    const auth = await requireStaff();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
 
-    // 1. Fetch current order details
-    const { data: order, error: orderErr } = await supabase
+    // 1. Fetch current order details safely
+    const baseQuery = supabase
       .from('orders')
-      .select('id, order_reference, total_price, amount_paid, payment_status, child_shop_id')
-      .or(`id.eq.${orderId},order_reference.eq.${orderId}`)
-      .single();
+      .select('id, order_reference, total_price, amount_paid, payment_status, child_shop_id');
+    const { data: order, error: orderErr } = await (isUuid(orderId)
+      ? baseQuery.eq('id', orderId)
+      : baseQuery.eq('order_reference', orderId)
+    ).single();
 
     if (orderErr || !order) {
       return { success: false, error: 'Order not found in workshop records' };
+    }
+
+    if (!auth.isAdmin && order.child_shop_id !== auth.shopId) {
+      return { success: false, error: 'Unauthorized: Order is not assigned to your branch.' };
     }
 
     // 2. Financial gate check before Ready for Pickup / Handover
@@ -110,20 +120,31 @@ export async function confirmFabricHandoverAction(params: {
       }
     }
 
-    const supabase = await createClient();
-    const { data: order, error: orderErr } = await supabase
+    const auth = await requireStaff();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
+
+    const baseQuery = supabase
       .from('orders')
       .select(
-        'id, order_reference, vendor_id, fabric_amount_ngn, payment_status, fabric_handover_pin, fabric_handover_token, fabric_handover_status, dealer_payout_status'
-      )
-      .or(`id.eq.${orderId},order_reference.eq.${orderId}`)
-      .single();
+        'id, order_reference, child_shop_id, vendor_id, fabric_amount_ngn, payment_status, fabric_handover_pin, fabric_handover_token, fabric_handover_status, dealer_payout_status'
+      );
+    const { data: order, error: orderErr } = await (isUuid(orderId)
+      ? baseQuery.eq('id', orderId)
+      : baseQuery.eq('order_reference', orderId)
+    ).single();
 
     if (orderErr || !order) {
       return { success: false, error: 'Order not found.' };
     }
 
-    if (order.payment_status !== 'paid') {
+    if (!auth.isAdmin && order.child_shop_id !== auth.shopId) {
+      return { success: false, error: 'Unauthorized: Order is not assigned to your branch.' };
+    }
+
+    if (!['paid', '100%_FULLY_PAID', '50%_DEPOSIT_PAID'].includes(order.payment_status)) {
       return { success: false, error: 'Customer payment has not been verified yet.' };
     }
 
@@ -138,18 +159,24 @@ export async function confirmFabricHandoverAction(params: {
       return { success: false, error: 'Invalid Handover PIN or QR code. Please check the dealer tag.' };
     }
 
-    // 1. Mark fabric received & move order to CUTTING
-    const { error: updateErr } = await supabase
+    // 1. Atomically mark fabric received & move order to CUTTING
+    const { data: claimedHandover, error: updateErr } = await supabase
       .from('orders')
       .update({
         fabric_handover_status: 'confirmed',
         fabric_handover_confirmed_at: new Date().toISOString(),
         status: 'CUTTING',
       })
-      .eq('id', order.id);
+      .eq('id', order.id)
+      .eq('fabric_handover_status', 'pending')
+      .select('id')
+      .maybeSingle();
 
     if (updateErr) {
       return { success: false, error: updateErr.message };
+    }
+    if (!claimedHandover) {
+      return { success: true, payoutTriggered: false, message: 'Fabric handover was already confirmed.' };
     }
 
     // 2. Trigger automated Paystack Transfer if dealer uses instant payout
@@ -165,36 +192,41 @@ export async function confirmFabricHandoverAction(params: {
 
       if (vendor?.paystack_recipient_code && vendor.payout_mode !== 'daily_batch') {
         const payoutRef = `PAYOUT-${order.order_reference || order.id.slice(0, 8)}-${Date.now()}`;
-        try {
-          await initiateDealerTransfer({
-            amountNgn: fabricAmount,
-            recipientCode: vendor.paystack_recipient_code,
-            reference: payoutRef,
-            reason: `MKTF Fabric Payout for Order ${order.order_reference || order.id.slice(0, 8)}`,
-          });
+        const { data: claimedPayout } = await supabase
+          .from('orders')
+          .update({
+            dealer_payout_status: 'processing',
+            dealer_payout_reference: payoutRef,
+          })
+          .eq('id', order.id)
+          .in('dealer_payout_status', ['pending', 'failed'])
+          .select('id')
+          .maybeSingle();
 
-          await supabase
-            .from('orders')
-            .update({
-              dealer_payout_status: 'processing',
-              dealer_payout_reference: payoutRef,
-            })
-            .eq('id', order.id);
+        if (claimedPayout) {
+          try {
+            await initiateDealerTransfer({
+              amountNgn: fabricAmount,
+              recipientCode: vendor.paystack_recipient_code,
+              reference: payoutRef,
+              reason: `MKTF Fabric Payout for Order ${order.order_reference || order.id.slice(0, 8)}`,
+            });
 
-          payoutTriggered = true;
-        } catch (transferErr: any) {
-          await supabase
-            .from('orders')
-            .update({ dealer_payout_status: 'failed' })
-            .eq('id', order.id);
+            payoutTriggered = true;
+          } catch (transferErr: any) {
+            await supabase
+              .from('orders')
+              .update({ dealer_payout_status: 'failed' })
+              .eq('id', order.id);
 
-          revalidatePath('/shop/dashboard');
-          revalidatePath('/vendor/dashboard');
-          return {
-            success: true,
-            payoutTriggered: false,
-            message: `Fabric handover confirmed, but auto-payout failed: ${transferErr?.message || 'Paystack error'}. Admin can retry.`,
-          };
+            revalidatePath('/shop/dashboard');
+            revalidatePath('/vendor/dashboard');
+            return {
+              success: true,
+              payoutTriggered: false,
+              message: `Fabric handover confirmed, but auto-payout failed: ${transferErr?.message || 'Paystack error'}. Admin can retry.`,
+            };
+          }
         }
       }
     }

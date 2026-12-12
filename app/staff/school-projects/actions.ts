@@ -1,10 +1,15 @@
 ﻿'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient } from '@/utils/supabase-server';
+import { requireStaff } from '@/lib/security/auth-guards';
 
 export async function branchCompleteStudentAction(studentId: string, projectId: string) {
-  const supabase = await createClient();
+  const auth = await requireStaff();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+
+  const supabase = auth.supabase;
 
   const { data: student, error: fetchErr } = await supabase
     .from('school_students')
@@ -14,6 +19,10 @@ export async function branchCompleteStudentAction(studentId: string, projectId: 
 
   if (fetchErr || !student) {
     return { success: false, error: 'Student record not found.' };
+  }
+
+  if (!auth.isAdmin && student.assigned_child_shop_id !== auth.shopId) {
+    return { success: false, error: 'Unauthorized: Student is not assigned to your branch.' };
   }
 
   const { error: updateErr } = await supabase

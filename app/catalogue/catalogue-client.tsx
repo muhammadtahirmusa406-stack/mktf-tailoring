@@ -39,7 +39,7 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
   const density = getGridDensity(filtered.length);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-white p-4 md:p-8">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 p-4 md:p-8">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
@@ -53,7 +53,7 @@ export default function CatalogueClient({ items, returnDashboardUrl, returnDashb
             {returnDashboardUrl && (
               <Link
                 href={returnDashboardUrl}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-white text-xs font-bold whitespace-nowrap transition"
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-bold whitespace-nowrap transition"
               >
                 ← {returnDashboardLabel || 'Return to Dashboard'}
               </Link>

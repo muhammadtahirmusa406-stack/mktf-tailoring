@@ -138,6 +138,14 @@ export default function BranchFloorClient({
                   <div>
                     <p className="text-sm font-bold text-slate-100">{order.customer_name}</p>
                     <p className="text-xs text-slate-400 font-mono mt-0.5">{order.customer_phone}</p>
+                    {(order.yards ?? order.customer_measurements?.yards_ordered) && (
+                      <p className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[11px] font-semibold text-amber-300 font-mono">
+                        ✂️ {order.yards ?? order.customer_measurements?.yards_ordered} yards
+                        {(order.recipient_category ?? order.customer_measurements?.recipient_category)
+                          ? ` • ${String(order.recipient_category ?? order.customer_measurements?.recipient_category).toUpperCase()}`
+                          : ''}
+                      </p>
+                    )}
                   </div>
 
                   {order.design_image_url && (

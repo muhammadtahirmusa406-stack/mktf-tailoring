@@ -1,4 +1,5 @@
 'use client';
+import { getMinYards, getDesignStep, SizeType } from '@/constants/designMinYards';
 import { verifyBankReceipt, VerificationResult } from '@/lib/verify-receipt';
 import Image from 'next/image';
 
@@ -62,6 +63,7 @@ interface OrderCatalogClientProps {
   initialStyleMeasurements?: any[] | null;
   initialFabrics?: any[] | null;
   preselectedFabricCode?: string | null;
+  preselectedDesignCode?: string | null;
 }
 export default function OrderCatalogClient({
   initialStyles = [],
@@ -69,6 +71,7 @@ export default function OrderCatalogClient({
   initialStyleMeasurements = [],
   initialFabrics = [],
   preselectedFabricCode = null,
+  preselectedDesignCode = null,
 }: OrderCatalogClientProps) {
   const router = useRouter();
   const styles = Array.isArray(initialStyles) ? initialStyles : [];
@@ -85,8 +88,19 @@ export default function OrderCatalogClient({
   const [fabricSearch, setFabricSearch] = useState('');
   const [fabricCategory, setFabricCategory] = useState<string>('All');
 
+  const matchedDesign = preselectedDesignCode
+    ? designs.find((d: any) =>
+        [d.code, d.design_code, d.item_code]
+          .filter(Boolean)
+          .some((c) => String(c).toLowerCase() === preselectedDesignCode.toLowerCase())
+      ) || null
+    : null;
+
   const [selectedStyle, setSelectedStyle] = useState<any>(null);
-  const [selectedDesign, setSelectedDesign] = useState<any>(null);
+  const [yardsOrdered, setYardsOrdered] = useState<number>(6);
+  const [yardsInputDraft, setYardsInputDraft] = useState<string>('6');
+  const [yardageSizeType, setYardageSizeType] = useState<SizeType>('adult');
+  const [selectedDesign, setSelectedDesign] = useState<any>(matchedDesign);
   const [isCustomDesign, setIsCustomDesign] = useState(false);
   const [customDesignFile, setCustomDesignFile] = useState<File | null>(null);
   const [customDesignPreview, setCustomDesignPreview] = useState<string | null>(null);
@@ -154,7 +168,7 @@ export default function OrderCatalogClient({
     };
     window.addEventListener('keydown', onStepKeys);
     return () => window.removeEventListener('keydown', onStepKeys);
-  });
+  }, [currentStep]);
   const customerInfoRef = React.useRef<HTMLDivElement | null>(null);
   const nameInputRef = React.useRef<HTMLInputElement | null>(null);
   const phoneInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -185,6 +199,10 @@ export default function OrderCatalogClient({
 
     if (!selectedStyle) {
       setErrorMessage('Please choose a Tailoring Garment (cutting style) before continuing.');
+      return;
+    }
+    if (!isYardageValid) {
+      setErrorMessage(yardageError || `Minimum ${minRequiredYards} yards required for ${selectedStyle.name}.`);
       return;
     }
     if (!isCustomDesign && !selectedDesign) {
@@ -285,12 +303,22 @@ export default function OrderCatalogClient({
           embroideryDesignId: selectedDesign?.id,
           designCode: selectedDesign?.code || selectedDesign?.design_code || '',
           designName: selectedDesign?.name || '',
+          fabricId: selectedFabric?.id || null,
+          fabricCode: selectedFabric?.item_code || null,
+          fabricTitle: selectedFabric?.title || null,
+          fabricPriceNgn: selectedFabric ? Number(selectedFabric.price_ngn || 0) : 0,
+          vendorId: selectedFabric?.vendor_id || null,
+          yardsOrdered: Number(yardsOrdered) || minRequiredYards,
+          recipientCategory: yardageSizeType,
           measurements: {
             ...measurements,
             sleeve_preference: sleevePreference,
             neck_style: neckStyle,
             pocket_style: pocketStyle,
             cuff_style: cuffStyle,
+            recipient_category: yardageSizeType,
+            ...(selectedFabric ? { fabric_code: selectedFabric.item_code, fabric_title: selectedFabric.title } : {}),
+            ...(yardsOrdered ? { yards_ordered: Number(yardsOrdered) } : {}),
           },
           paymentPlan,
           totalAmount: totalPrice,
@@ -443,12 +471,64 @@ export default function OrderCatalogClient({
     });
   }, [categorizedMeasurements, measurements]);
 
+  const minRequiredYards = selectedStyle ? getMinYards(selectedStyle.name || '', yardageSizeType) : 0;
+  const yardageStep = selectedStyle ? getDesignStep(selectedStyle.name || '') : 0.5;
+  const parsedYardsDraft = parseFloat(yardsInputDraft);
+  const isYardageValid =
+    !selectedStyle || (Number.isFinite(parsedYardsDraft) && parsedYardsDraft >= minRequiredYards);
+  const yardageError =
+    selectedStyle && !isYardageValid
+      ? `Minimum ${minRequiredYards} yards required for ${selectedStyle.name} (${yardageSizeType === 'adult' ? 'Adult' : 'Child'}).`
+      : null;
+
+  const handleSelectStyle = (st: any) => {
+    setSelectedStyle(st);
+    const nextMin = getMinYards(st?.name || '', yardageSizeType);
+    const currentVal = Number.isFinite(parsedYardsDraft) ? parsedYardsDraft : yardsOrdered;
+    if (currentVal < nextMin) {
+      setYardsOrdered(nextMin);
+      setYardsInputDraft(String(nextMin));
+    }
+  };
+
+  const handleSelectYardageSizeType = (nextSize: SizeType) => {
+    setYardageSizeType(nextSize);
+    if (!selectedStyle) return;
+    const nextMin = getMinYards(selectedStyle.name || '', nextSize);
+    const currentVal = Number.isFinite(parsedYardsDraft) ? parsedYardsDraft : yardsOrdered;
+    if (currentVal < nextMin) {
+      setYardsOrdered(nextMin);
+      setYardsInputDraft(String(nextMin));
+    }
+  };
+
+  const handleYardsInputChange = (raw: string) => {
+    setYardsInputDraft(raw);
+    const num = parseFloat(raw);
+    if (Number.isFinite(num) && num >= minRequiredYards) {
+      setYardsOrdered(Math.round(num * 100) / 100);
+    }
+  };
+
+  const handleAdjustYards = (delta: number) => {
+    const base = Number.isFinite(parsedYardsDraft) ? parsedYardsDraft : minRequiredYards;
+    const next = Math.max(minRequiredYards, Math.round((base + delta) * 100) / 100);
+    setYardsOrdered(next);
+    setYardsInputDraft(String(next));
+  };
+
   const stylePrice = Number(selectedStyle?.sewing_charge ?? selectedStyle?.base_price ?? 0);
   const designPrice = isCustomDesign ? 0 : Number(selectedDesign?.price ?? selectedDesign?.base_price ?? 0);
-  const totalPrice = isCustomDesign ? 0 : stylePrice + designPrice;
+  const fabricPricePerYard = selectedFabric ? Number(selectedFabric.price_ngn || 0) : 0;
+  const fabricCost = selectedFabric && isYardageValid ? Math.round(fabricPricePerYard * yardsOrdered) : 0;
+  const totalPrice = isCustomDesign ? 0 : stylePrice + designPrice + fabricCost;
   const payableToday = isCustomDesign ? 0 : (paymentPlan === '50_PERCENT' ? Math.round(totalPrice * 0.5) : totalPrice);
 
   async function handleSubmitOrder() {
+    if (!isYardageValid) {
+      setErrorMessage(yardageError || 'Please enter a valid fabric yardage.');
+      return;
+    }
     if (!isMeasurementsComplete) {
       setErrorMessage('Please select a valid measurement value for every required field.');
       return;
@@ -472,12 +552,22 @@ export default function OrderCatalogClient({
             sewingStyleName: selectedStyle?.name || '',
             customDesignNotes,
             paymentPlan,
+            fabricId: selectedFabric?.id || null,
+            fabricCode: selectedFabric?.item_code || null,
+            fabricTitle: selectedFabric?.title || null,
+            fabricPriceNgn: selectedFabric ? Number(selectedFabric.price_ngn || 0) : 0,
+            vendorId: selectedFabric?.vendor_id || null,
+            yardsOrdered: Number(yardsOrdered) || minRequiredYards,
+            recipientCategory: yardageSizeType,
             measurements: {
               ...measurements,
               sleeve_preference: sleevePreference,
               neck_style: neckStyle,
               pocket_style: pocketStyle,
               cuff_style: cuffStyle,
+              recipient_category: yardageSizeType,
+              ...(selectedFabric ? { fabric_code: selectedFabric.item_code, fabric_title: selectedFabric.title } : {}),
+              ...(yardsOrdered ? { yards_ordered: Number(yardsOrdered) } : {}),
             },
           })
         );
@@ -805,38 +895,23 @@ export default function OrderCatalogClient({
                               {previewItems.map((fab: any) => renderFabricCard(fab))}
                             </div>
 
-                            {hasMore && (
-                              <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setFabricCategory(cat);
-                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                  }}
-                                  style={{
-                                    padding: '7px 14px',
-                                    borderRadius: '8px',
-                                    border: '1px solid #cbd5e1',
-                                    background: '#f8fafc',
-                                    color: '#0f172a',
-                                    fontWeight: 700,
-                                    fontSize: '0.8rem',
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  See all {groupItems.length} {cat} →
-                                </button>
-                              </div>
-                            )}
+                              {hasMore && (
+                                <div style={{ marginTop: '10px', fontSize: '0.82rem', color: '#64748b' }}>More fabrics available</div>
+                              )}
                           </section>
                         );
                       })}
                     </div>
                   );
                 }
-
                 return (
-                  <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`, gap: isDense ? '10px' : '14px' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`,
+                      gap: isDense ? '10px' : '14px',
+                    }}
+                  >
                     {filteredFabrics.map((fab: any) => renderFabricCard(fab))}
                   </div>
                 );
@@ -992,7 +1067,7 @@ export default function OrderCatalogClient({
                   return (
                     <div
                       key={st.id}
-                      onClick={() => setSelectedStyle(st)}
+                      onClick={() => handleSelectStyle(st)}
                       style={{
                         border: isSelected ? '2.5px solid #0f172a' : '1px solid #e2e8f0',
                         borderRadius: '14px',
@@ -1030,6 +1105,141 @@ export default function OrderCatalogClient({
                   );
                 })}
               </div>
+
+              {/* Dynamic Fabric Yardage Selection Card (Revealed immediately after selecting a sewing style) */}
+              {selectedStyle && (
+                <div
+                  style={{
+                    marginTop: '20px',
+                    padding: '20px',
+                    borderRadius: '16px',
+                    border: yardageError ? '2px solid #dc2626' : '2px solid #0f172a',
+                    background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
+                    boxShadow: '0 6px 20px rgba(15, 23, 42, 0.06)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+                    <div>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#b45309' }}>
+                        Fabric Yardage Requirement
+                      </span>
+                      <h3 style={{ margin: '2px 0 0', fontSize: '1.05rem', fontWeight: 900, color: '#0f172a' }}>
+                        How many yards for {selectedStyle.name}?
+                      </h3>
+                    </div>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', background: '#fef3c7', border: '1px solid #fcd34d', padding: '4px 10px', borderRadius: '9999px' }}>
+                      Min: {minRequiredYards} yards ({yardageSizeType === 'adult' ? 'Adult' : 'Child'})
+                    </span>
+                  </div>
+
+                  {/* Adult / Child Recipient Toggle */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '14px' }}>
+                    {(['adult', 'child'] as SizeType[]).map((cat) => {
+                      const active = yardageSizeType === cat;
+                      const catMin = getMinYards(selectedStyle.name || '', cat);
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => handleSelectYardageSizeType(cat)}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: '10px',
+                            border: active ? '2px solid #0f172a' : '1px solid #cbd5e1',
+                            background: active ? '#0f172a' : '#ffffff',
+                            color: active ? '#ffffff' : '#334155',
+                            fontWeight: 800,
+                            fontSize: '0.85rem',
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                          }}
+                        >
+                          {cat === 'adult' ? 'Adult' : 'Child'} • Min {catMin} yd
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Stepper +/- and Direct Yardage Input */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustYards(-yardageStep)}
+                      disabled={isYardageValid && yardsOrdered <= minRequiredYards}
+                      style={{
+                        padding: '10px 14px',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        color: '#0f172a',
+                        fontWeight: 900,
+                        fontSize: '0.95rem',
+                        cursor: isYardageValid && yardsOrdered <= minRequiredYards ? 'not-allowed' : 'pointer',
+                        opacity: isYardageValid && yardsOrdered <= minRequiredYards ? 0.5 : 1,
+                      }}
+                    >
+                      −{yardageStep}
+                    </button>
+
+                    <div style={{ flex: 1, minWidth: '140px', position: 'relative' }}>
+                      <input
+                        type="number"
+                        min={minRequiredYards}
+                        step={yardageStep}
+                        value={yardsInputDraft}
+                        onChange={(e) => handleYardsInputChange(e.target.value)}
+                        aria-label="Fabric yards"
+                        style={{
+                          width: '100%',
+                          padding: '10px 56px 10px 14px',
+                          borderRadius: '10px',
+                          border: yardageError ? '2px solid #dc2626' : '1.5px solid #cbd5e1',
+                          background: '#ffffff',
+                          color: '#0f172a',
+                          fontSize: '1rem',
+                          fontWeight: 800,
+                          textAlign: 'center',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                      <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', fontSize: '0.8rem', fontWeight: 700, color: '#64748b', pointerEvents: 'none' }}>
+                        yards
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustYards(yardageStep)}
+                      style={{
+                        padding: '10px 14px',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        color: '#0f172a',
+                        fontWeight: 900,
+                        fontSize: '0.95rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      +{yardageStep}
+                    </button>
+                  </div>
+
+                  {yardageError ? (
+                    <p role="alert" style={{ margin: '10px 0 0', fontSize: '0.82rem', fontWeight: 700, color: '#dc2626' }}>
+                      ⚠️ {yardageError}
+                    </p>
+                  ) : selectedFabric ? (
+                    <p style={{ margin: '10px 0 0', fontSize: '0.82rem', fontWeight: 700, color: '#059669' }}>
+                      Fabric Subtotal: {yardsOrdered} yards × ₦{fabricPricePerYard.toLocaleString()}/yd = ₦{fabricCost.toLocaleString()}
+                    </p>
+                  ) : (
+                    <p style={{ margin: '10px 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+                      Bringing your own fabric — please ensure at least <strong>{minRequiredYards} yards</strong> for {selectedStyle.name} ({yardageSizeType}).
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* 2. Embroidery / Artwork Selector */}
@@ -1231,6 +1441,20 @@ export default function OrderCatalogClient({
                 <span style={{ fontWeight: 700, color: '#0f172a' }}>₦{stylePrice.toLocaleString()}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
+                <span style={{ color: '#64748b' }}>Fabric Yardage:</span>
+                <span style={{ fontWeight: 700, color: isYardageValid ? '#0f172a' : '#dc2626' }}>
+                  {selectedStyle
+                    ? `${isYardageValid ? yardsOrdered : yardsInputDraft || 0} yd (${yardageSizeType === 'adult' ? 'Adult' : 'Child'})`
+                    : '—'}
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
+                <span style={{ color: '#64748b' }}>Fabric Cost:</span>
+                <span style={{ fontWeight: 700, color: '#0f172a' }}>
+                  {selectedFabric ? `₦${fabricCost.toLocaleString()}` : 'Own Fabric'}
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
                 <span style={{ color: '#64748b' }}>Embroidery Art:</span>
                 <span style={{ fontWeight: 700, color: '#0f172a' }}>
                   {isCustomDesign ? '✨ Custom Upload' : (selectedDesign?.code || selectedDesign?.name || '—')}
@@ -1291,19 +1515,31 @@ export default function OrderCatalogClient({
             <button
               type="button"
               onClick={handleProceedToStep2}
-              disabled={checkingCustomer}
-              style={{
-                width: '100%',
-                padding: '14px 20px',
-                borderRadius: '12px',
-                border: 'none',
-                background: '#0f172a',
-                color: '#ffffff',
-                fontWeight: 800,
-                fontSize: '1rem',
-                cursor: checkingCustomer ? 'wait' : 'pointer',
-                transition: 'background 0.2s',
-              }}
+              disabled={(() => {
+                const hasContact = Boolean(customerName.trim() && customerPhone.trim());
+                const hasStyle = Boolean(selectedStyle);
+                const hasArtwork = isCustomDesign ? Boolean(customDesignFile) : Boolean(selectedDesign);
+                return checkingCustomer || !(hasContact && hasStyle && isYardageValid && hasArtwork);
+              })()}
+              style={(() => {
+                const hasContact = Boolean(customerName.trim() && customerPhone.trim());
+                const hasStyle = Boolean(selectedStyle);
+                const hasArtwork = isCustomDesign ? Boolean(customDesignFile) : Boolean(selectedDesign);
+                const isReady = hasContact && hasStyle && isYardageValid && hasArtwork;
+                return {
+                  width: '100%',
+                  padding: '14px 20px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: isReady ? '#0f172a' : '#94a3b8',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: '1rem',
+                  cursor: checkingCustomer ? 'wait' : (isReady ? 'pointer' : 'not-allowed'),
+                  opacity: isReady ? 1 : 0.75,
+                  transition: 'all 0.2s',
+                };
+              })()}
             >
               {checkingCustomer ? 'Checking Profile...' : 'Continue to Measurements →'}
             </button>
@@ -1846,6 +2082,141 @@ export default function OrderCatalogClient({
                   );
                 })}
               </div>
+
+              {/* Dynamic Fabric Yardage Selection Card (Revealed immediately after selecting a sewing style) */}
+              {selectedStyle && (
+                <div
+                  style={{
+                    marginTop: '20px',
+                    padding: '20px',
+                    borderRadius: '16px',
+                    border: yardageError ? '2px solid #dc2626' : '2px solid #0f172a',
+                    background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
+                    boxShadow: '0 6px 20px rgba(15, 23, 42, 0.06)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+                    <div>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#b45309' }}>
+                        Fabric Yardage Requirement
+                      </span>
+                      <h3 style={{ margin: '2px 0 0', fontSize: '1.05rem', fontWeight: 900, color: '#0f172a' }}>
+                        How many yards for {selectedStyle.name}?
+                      </h3>
+                    </div>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', background: '#fef3c7', border: '1px solid #fcd34d', padding: '4px 10px', borderRadius: '9999px' }}>
+                      Min: {minRequiredYards} yards ({yardageSizeType === 'adult' ? 'Adult' : 'Child'})
+                    </span>
+                  </div>
+
+                  {/* Adult / Child Recipient Toggle */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '14px' }}>
+                    {(['adult', 'child'] as SizeType[]).map((cat) => {
+                      const active = yardageSizeType === cat;
+                      const catMin = getMinYards(selectedStyle.name || '', cat);
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => handleSelectYardageSizeType(cat)}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: '10px',
+                            border: active ? '2px solid #0f172a' : '1px solid #cbd5e1',
+                            background: active ? '#0f172a' : '#ffffff',
+                            color: active ? '#ffffff' : '#334155',
+                            fontWeight: 800,
+                            fontSize: '0.85rem',
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                          }}
+                        >
+                          {cat === 'adult' ? 'Adult' : 'Child'} • Min {catMin} yd
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Stepper +/- and Direct Yardage Input */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustYards(-yardageStep)}
+                      disabled={isYardageValid && yardsOrdered <= minRequiredYards}
+                      style={{
+                        padding: '10px 14px',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        color: '#0f172a',
+                        fontWeight: 900,
+                        fontSize: '0.95rem',
+                        cursor: isYardageValid && yardsOrdered <= minRequiredYards ? 'not-allowed' : 'pointer',
+                        opacity: isYardageValid && yardsOrdered <= minRequiredYards ? 0.5 : 1,
+                      }}
+                    >
+                      −{yardageStep}
+                    </button>
+
+                    <div style={{ flex: 1, minWidth: '140px', position: 'relative' }}>
+                      <input
+                        type="number"
+                        min={minRequiredYards}
+                        step={yardageStep}
+                        value={yardsInputDraft}
+                        onChange={(e) => handleYardsInputChange(e.target.value)}
+                        aria-label="Fabric yards"
+                        style={{
+                          width: '100%',
+                          padding: '10px 56px 10px 14px',
+                          borderRadius: '10px',
+                          border: yardageError ? '2px solid #dc2626' : '1.5px solid #cbd5e1',
+                          background: '#ffffff',
+                          color: '#0f172a',
+                          fontSize: '1rem',
+                          fontWeight: 800,
+                          textAlign: 'center',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                      <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', fontSize: '0.8rem', fontWeight: 700, color: '#64748b', pointerEvents: 'none' }}>
+                        yards
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustYards(yardageStep)}
+                      style={{
+                        padding: '10px 14px',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        color: '#0f172a',
+                        fontWeight: 900,
+                        fontSize: '0.95rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      +{yardageStep}
+                    </button>
+                  </div>
+
+                  {yardageError ? (
+                    <p role="alert" style={{ margin: '10px 0 0', fontSize: '0.82rem', fontWeight: 700, color: '#dc2626' }}>
+                      ⚠️ {yardageError}
+                    </p>
+                  ) : selectedFabric ? (
+                    <p style={{ margin: '10px 0 0', fontSize: '0.82rem', fontWeight: 700, color: '#059669' }}>
+                      Fabric Subtotal: {yardsOrdered} yards × ₦{fabricPricePerYard.toLocaleString()}/yd = ₦{fabricCost.toLocaleString()}
+                    </p>
+                  ) : (
+                    <p style={{ margin: '10px 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+                      Bringing your own fabric — please ensure at least <strong>{minRequiredYards} yards</strong> for {selectedStyle.name} ({yardageSizeType}).
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -1866,16 +2237,16 @@ export default function OrderCatalogClient({
             <button
               type="button"
               onClick={handleSubmitOrder}
-              disabled={submitting}
+              disabled={submitting || !isYardageValid}
               style={{
-                background: submitting ? '#64748b' : '#16a34a',
+                background: submitting || !isYardageValid ? '#64748b' : '#16a34a',
                 color: '#ffffff',
                 fontWeight: 800,
                 fontSize: '0.98rem',
                 padding: '14px 28px',
                 borderRadius: '10px',
                 border: 'none',
-                cursor: submitting ? 'wait' : 'pointer',
+                cursor: submitting ? 'wait' : !isYardageValid ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
@@ -2143,3 +2514,4 @@ export default function OrderCatalogClient({
 </div>
   );
 }
+

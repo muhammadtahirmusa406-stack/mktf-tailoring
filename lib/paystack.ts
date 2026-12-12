@@ -37,7 +37,13 @@ export function verifyPaystackWebhookSignature(rawBody: string, signature: strin
     .createHmac('sha512', getSecretKey())
     .update(rawBody)
     .digest('hex');
-  return hash === signature;
+
+  const hashBuf = Buffer.from(hash, 'utf8');
+  const sigBuf = Buffer.from(signature, 'utf8');
+  if (hashBuf.length !== sigBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(hashBuf, sigBuf);
 }
 
 export function generateHandoverCredentials(): { pin: string; token: string } {

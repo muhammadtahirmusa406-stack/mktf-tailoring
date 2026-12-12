@@ -4,9 +4,9 @@ import { verifyPaystackWebhookSignature, generateHandoverCredentials } from '@/l
 
 function getServiceSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) {
-    throw new Error('Missing Supabase environment variables for webhook.');
+    throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_URL for webhook.');
   }
   return createSupabaseAdmin(url, serviceKey, { auth: { persistSession: false } });
 }
@@ -26,16 +26,17 @@ export async function POST(request: Request) {
     if (event.event === 'charge.success') {
       const data = event.data;
       const reference = data?.reference;
+      const currency = String(data?.currency || '').toUpperCase();
       const amountNgn = Number(data?.amount || 0) / 100;
 
-      if (reference) {
+      if (reference && currency === 'NGN' && amountNgn > 0) {
         const { data: order } = await supabase
           .from('orders')
-          .select('id, vendor_id, fabric_handover_pin, fabric_amount_ngn')
+          .select('id, total_price, payment_status, vendor_id, fabric_handover_pin, fabric_amount_ngn')
           .eq('paystack_reference', reference)
           .maybeSingle();
 
-        if (order) {
+        if (order && order.payment_status !== 'paid' && amountNgn >= Number(order.total_price || 0)) {
           const hasDealerFabric = Boolean(order.vendor_id) && Number(order.fabric_amount_ngn || 0) > 0;
           const creds = hasDealerFabric && !order.fabric_handover_pin ? generateHandoverCredentials() : null;
 

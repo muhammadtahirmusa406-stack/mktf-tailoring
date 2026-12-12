@@ -18,7 +18,7 @@ export default async function AdminDesignsPage() {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles').select('role').eq('id', user.id).single();
-  if (profileError || profile?.role !== 'admin') redirect('/dashboard');
+  if (profileError || !['admin', 'master_admin'].includes((profile?.role || '').toLowerCase())) redirect('/dashboard');
 
   const { data: categories, error: categoriesError } = await supabase
     .from('design_categories')
@@ -45,7 +45,7 @@ export default async function AdminDesignsPage() {
   return (
     <main style={pageStyle}>
       <div style={{ marginBottom: 28 }}>
-        <Link href="/dashboard">← Dashboard</Link>
+        <Link href="/admin">← Admin</Link>
         <h1 style={{ margin: '16px 0 6px' }}>Design Management</h1>
         <p style={{ margin: 0, color: '#666' }}>Choose a category to view and manage its designs.</p>
         <Link href="/admin/designs/price-groups" style={priceGroupLinkStyle}>Price Group Management</Link>

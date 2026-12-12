@@ -48,15 +48,11 @@ export default async function BranchFloorPage({
     }
   } else {
     // Locked for child shop staff: strictly use their profile branch or owned branch
-    const ownedShop = shops.find(s => s.owner_profile_id === user.id);
+    const ownedShop = shops.find(s => s.owner_profile_id === user.id && s.status === 'active');
     assignedShopId = profile?.child_shop_id || ownedShop?.id || null;
-
-    if (!assignedShopId && shops.length > 0) {
-      assignedShopId = shops[0].id;
-    }
   }
 
-  const activeShop = shops.find(s => s.id === assignedShopId) || shops[0] || null;
+  const activeShop = assignedShopId ? shops.find(s => s.id === assignedShopId) || null : null;
 
   // Fetch orders for this branch
   let orders: any[] = [];

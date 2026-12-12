@@ -47,7 +47,16 @@ export default function OrdersProgressionClient({
           if (!selectedIds.includes(ord.id)) return ord;
           const idx = STAGES.indexOf(ord.status);
           const next = STAGES[idx + 1];
-          return next ? { ...ord, status: next } : ord;
+          if (!next) return ord;
+          const balance = Number(ord.total_price || 0) - Number(ord.amount_paid || 0);
+          const isFullyPaid =
+            ord.payment_status === '100%_FULLY_PAID' ||
+            ord.payment_status === 'paid' ||
+            balance <= 0;
+          if ((next === 'READY FOR PICKUP' || next === 'COMPLETED') && !isFullyPaid) {
+            return ord;
+          }
+          return { ...ord, status: next };
         })
       );
       setSelectedIds([]);
@@ -357,7 +366,18 @@ export default function OrdersProgressionClient({
                 </div>
 
                 {/* Price, Balance & Delivery Request */}
-                <div className="pt-2 border-t border-neutral-800/80/80 space-y-2 text-xs">
+                <div className="pt-2 border-t border-neutral-800/80 space-y-2 text-xs">
+                  {(ord.yards ?? ord.customer_measurements?.yards_ordered) && (
+                    <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                      <span className="text-[11px] font-medium text-amber-300">Fabric Cut Yardage</span>
+                      <span className="text-[11px] font-bold text-amber-200 font-mono">
+                        {ord.yards ?? ord.customer_measurements?.yards_ordered} yds
+                        {(ord.recipient_category ?? ord.customer_measurements?.recipient_category)
+                          ? ` (${String(ord.recipient_category ?? ord.customer_measurements?.recipient_category).toUpperCase()})`
+                          : ''}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-[10px] uppercase font-medium text-slate-500 block">Total Price</span>

@@ -1,6 +1,8 @@
 'use server';
 
 import { createClient } from '@/utils/supabase-server';
+import { requireAdmin } from '@/lib/security/auth-guards';
+import { getMinYards, SizeType } from '@/constants/designMinYards';
 import crypto from 'crypto';
 
 export async function checkReturningCustomerAction(phone: string) {
@@ -275,7 +277,11 @@ export async function getAtelierSettingsAction() {
 
 export async function updateAtelierSettingsAction(bankName: string, accountNumber: string, accountName: string) {
   try {
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
     const { error } = await supabase
       .from('atelier_settings')
       .upsert({
@@ -376,22 +382,76 @@ export async function submitOrderWithReceiptAction(formData: FormData) {
 
     const orderRef = 'ORD-' + Math.random().toString(36).substring(2, 10).toUpperCase();
 
-    // Fetch style & design snapshot labels dynamically if missing
+    // Fetch style & design snapshot labels and authoritative server prices
     let styleName = payload.sewingStyleName || null;
     let designRef = payload.designCode || null;
     let designName = payload.designName || null;
+    let serverStylePrice = 0;
+    let serverDesignPrice = 0;
 
-    if (payload.sewingStyleId && !styleName) {
-      const { data: s } = await supabase.from('sewing_styles').select('name').eq('id', payload.sewingStyleId).maybeSingle();
-      if (s) styleName = s.name;
-    }
-    if (payload.embroideryDesignId && !designRef) {
-      const { data: d } = await supabase.from('embroidery_designs').select('design_code, name').eq('id', payload.embroideryDesignId).maybeSingle();
-      if (d) {
-        designRef = d.design_code;
-        designName = d.name;
+    if (payload.sewingStyleId) {
+      const { data: s } = await supabase
+        .from('sewing_styles')
+        .select('name, sewing_charge, base_price')
+        .eq('id', payload.sewingStyleId)
+        .maybeSingle();
+      if (s) {
+        styleName = s.name || styleName;
+        serverStylePrice = Number(s.sewing_charge ?? s.base_price ?? 0);
       }
     }
+
+    const recipientCategory: SizeType =
+      payload.recipientCategory === 'child' ? 'child' : 'adult';
+    const yards = Number(payload.yardsOrdered ?? payload.measurements?.yards_ordered ?? 0);
+    const minYards = getMinYards(styleName || '', recipientCategory);
+
+    if (!Number.isFinite(yards) || yards < minYards) {
+      return {
+        success: false,
+        error: `Minimum ${minYards} yards required for ${styleName || 'this garment'} (${recipientCategory === 'adult' ? 'Adult' : 'Child'}).`,
+      };
+    }
+
+    let serverVendorId: string | null = payload.vendorId || null;
+    let serverFabricPricePerYard = 0;
+    if (payload.fabricId) {
+      const { data: fabricRow } = await supabase
+        .from('marketplace_items')
+        .select('price_ngn, vendor_id')
+        .eq('id', payload.fabricId)
+        .maybeSingle();
+      if (fabricRow) {
+        serverFabricPricePerYard = Number(fabricRow.price_ngn ?? 0);
+        serverVendorId = fabricRow.vendor_id || serverVendorId;
+      }
+    }
+    const serverFabricAmountNgn = Math.round(serverFabricPricePerYard * yards);
+
+    if (payload.embroideryDesignId) {
+      const { data: d } = await supabase
+        .from('embroidery_designs')
+        .select('code, name, price')
+        .eq('id', payload.embroideryDesignId)
+        .maybeSingle();
+      if (d) {
+        designRef = designRef || d.code;
+        designName = designName || d.name;
+        serverDesignPrice = Number(d.price ?? 0);
+      }
+    }
+
+    const authoritativeTotal =
+      serverStylePrice + serverDesignPrice + serverFabricAmountNgn > 0
+        ? serverStylePrice + serverDesignPrice + serverFabricAmountNgn
+        : Math.max(0, Number(payload.totalAmount) || 0);
+    const isFiftyPercent = payload.paymentPlan === '50_PERCENT';
+    const expectedAmountToPay = isFiftyPercent
+      ? Math.round(authoritativeTotal / 2)
+      : authoritativeTotal;
+    const rawAmountPaid = Number(payload.amountToPay) || expectedAmountToPay;
+    const authoritativeAmountPaid =
+      rawAmountPaid >= expectedAmountToPay ? rawAmountPaid : expectedAmountToPay;
 
     const { data: newOrder, error: insertErr } = await supabase
       .from('orders')
@@ -403,11 +463,19 @@ export async function submitOrderWithReceiptAction(formData: FormData) {
         customer_name: payload.customerName,
         customer_phone: payload.customerPhone,
         sewing_style_id: payload.sewingStyleId,
-        customer_measurements: payload.measurements,
-        total_price: payload.totalAmount,
-        amount_paid: payload.amountToPay,
-        payment_choice: (payload.paymentPlan === '50_PERCENT' || payload.amountToPay < payload.totalAmount) ? '50_PERCENT_DEPOSIT' : '100_PERCENT_FULL',
-        payment_status: (payload.paymentPlan === '50_PERCENT' || payload.amountToPay < payload.totalAmount) ? '50%_DEPOSIT_PAID' : '100%_FULLY_PAID',
+        vendor_id: serverVendorId,
+        fabric_amount_ngn: serverFabricAmountNgn,
+        yards,
+        recipient_category: recipientCategory,
+        customer_measurements: {
+          ...(payload.measurements || {}),
+          yards_ordered: yards,
+          recipient_category: recipientCategory,
+        },
+        total_price: authoritativeTotal,
+        amount_paid: authoritativeAmountPaid,
+        payment_choice: isFiftyPercent ? '50_PERCENT_DEPOSIT' : '100_PERCENT_FULL',
+        payment_status: isFiftyPercent ? '50%_DEPOSIT_PAID' : '100%_FULLY_PAID',
         status: 'CUTTING',
         receipt_url: receiptUrl || null,
         transaction_reference: verification?.referenceId || null,
@@ -502,10 +570,36 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
     const orderRef = 'ORD-' + Math.random().toString(36).substring(2, 10).toUpperCase();
 
     let styleName = payload.sewingStyleName || null;
-    if (payload.sewingStyleId && !styleName) {
+    if (payload.sewingStyleId) {
       const { data: s } = await supabase.from('sewing_styles').select('name').eq('id', payload.sewingStyleId).maybeSingle();
-      if (s) styleName = s.name;
+      if (s) styleName = s.name || styleName;
     }
+
+    const recipientCategory: SizeType =
+      payload.recipientCategory === 'child' ? 'child' : 'adult';
+    const yards = Number(payload.yardsOrdered ?? payload.measurements?.yards_ordered ?? 0);
+    const minYards = getMinYards(styleName || '', recipientCategory);
+    if (!Number.isFinite(yards) || yards < minYards) {
+      return {
+        success: false,
+        error: `Minimum ${minYards} yards required for ${styleName || 'this garment'} (${recipientCategory === 'adult' ? 'Adult' : 'Child'}).`,
+      };
+    }
+
+    let serverVendorId: string | null = payload.vendorId || null;
+    let serverFabricPricePerYard = 0;
+    if (payload.fabricId) {
+      const { data: fabricRow } = await supabase
+        .from('marketplace_items')
+        .select('price_ngn, vendor_id')
+        .eq('id', payload.fabricId)
+        .maybeSingle();
+      if (fabricRow) {
+        serverFabricPricePerYard = Number(fabricRow.price_ngn ?? 0);
+        serverVendorId = fabricRow.vendor_id || serverVendorId;
+      }
+    }
+    const serverFabricAmountNgn = Math.round(serverFabricPricePerYard * yards);
 
     const initialNote = (payload.customDesignNotes || '').trim();
     const initialThread = [
@@ -526,6 +620,10 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
         customer_name: (payload.customerName || '').trim(),
         customer_phone: (payload.customerPhone || '').trim(),
         sewing_style_id: payload.sewingStyleId,
+        vendor_id: serverVendorId,
+        fabric_amount_ngn: serverFabricAmountNgn,
+        yards,
+        recipient_category: recipientCategory,
         sewing_style_name_at_order: styleName,
         design_reference_at_order: 'CUSTOM-DESIGN',
         design_name_at_order: 'Bespoke Custom Design',
@@ -534,7 +632,11 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
         custom_design_notes: initialNote || null,
         quote_status: 'PENDING_QUOTE',
         negotiation_thread: initialThread,
-        customer_measurements: payload.measurements,
+        customer_measurements: {
+          ...(payload.measurements || {}),
+          yards_ordered: yards,
+          recipient_category: recipientCategory,
+        },
         total_price: 0,
         amount_paid: 0,
         payment_choice: payload.paymentPlan === '100_PERCENT' ? '100_PERCENT_FULL' : '50_PERCENT_DEPOSIT',

@@ -4,11 +4,12 @@ import { FormEvent, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { loginWorkshopUserAction } from './actions';
+import { getSafeRedirectPath } from '@/lib/security/safe-redirect';
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const explicitNext = searchParams.get('next');
+  const explicitNext = searchParams?.get('next') ?? null;
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [fullName, setFullName] = useState('');
@@ -20,8 +21,9 @@ function LoginForm() {
   const [registeredEmail, setRegisteredEmail] = useState('');
 
   async function routeUserByRole(supabase: any, userId: string) {
-    if (explicitNext) {
-      window.location.href = explicitNext;
+    const safeNext = explicitNext ? getSafeRedirectPath(explicitNext, '') : '';
+    if (safeNext) {
+      window.location.href = safeNext;
       return;
     }
 
@@ -114,7 +116,8 @@ function LoginForm() {
         setLoading(false);
         return;
       }
-      window.location.href = explicitNext || res.redirectTo || '/admin';
+      const safeNext = explicitNext ? getSafeRedirectPath(explicitNext, '') : '';
+      window.location.href = safeNext || res.redirectTo || '/admin';
     }
   }
 
@@ -200,7 +203,7 @@ function LoginForm() {
             className="text-xs text-amber-400/80 hover:text-amber-300 font-semibold"
           >
             {mode === 'signin'
-              ? "Don't have an account? Don't have an account? Apply as a Partner"
+              ? "Don't have an account? Apply as a Partner"
               : 'Already have an account? Sign In'}
           </button>
         </div>

@@ -1,6 +1,6 @@
 'use server';
 
-import { createClient } from '@/utils/supabase-server';
+import { requireAdmin } from '@/lib/security/auth-guards';
 import { revalidatePath } from 'next/cache';
 
 export async function replyToSupportInquiryAction(
@@ -8,11 +8,16 @@ export async function replyToSupportInquiryAction(
   replyText: string,
   newStatus: 'REPLIED' | 'RESOLVED' = 'REPLIED'
 ): Promise<{ success: boolean; error?: string }> {
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+
   if (!inquiryId || !replyText.trim()) {
     return { success: false, error: 'Reply message cannot be empty.' };
   }
 
-  const supabase = await createClient();
+  const supabase = auth.supabase;
   const { error } = await supabase
     .from('support_inquiries')
     .update({

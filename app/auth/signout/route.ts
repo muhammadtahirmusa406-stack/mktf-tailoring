@@ -1,6 +1,7 @@
 ﻿import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
+import { getSafeRedirectPath } from '@/lib/security/safe-redirect';
 
 export async function GET(request: NextRequest) {
   const cookieStore = await cookies();
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest) {
   }
 
   const url = new URL(request.url);
-  const nextTarget = url.searchParams.get('next') || '/login';
+  const nextTarget = getSafeRedirectPath(url.searchParams.get('next'), '/login');
   const response = NextResponse.redirect(new URL(nextTarget, request.url));
 
   // Clear every supabase and session cookie

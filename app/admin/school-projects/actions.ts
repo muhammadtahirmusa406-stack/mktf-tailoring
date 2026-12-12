@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient } from '@/utils/supabase-server';
+import { requireAdmin } from '@/lib/security/auth-guards';
 
 // 1. Create a School Project
 export async function createSchoolProjectAction(formData: FormData) {
@@ -14,7 +14,11 @@ export async function createSchoolProjectAction(formData: FormData) {
       return { success: false, error: 'School name is required.' };
     }
 
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
     let sampleImageUrl: string | null = null;
 
     if (imageFile && imageFile.size > 0 && typeof imageFile.name === 'string') {
@@ -80,7 +84,11 @@ export async function addSchoolStudentAction(payload: {
     return { success: false, error: 'All 4 measurements (Kafada, Hannu, Riga, Wando) are required.' };
   }
 
-  const supabase = await createClient();
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const supabase = auth.supabase;
 
   const { data, error } = await supabase.from('school_students').insert({
     project_id: projectId,
@@ -98,14 +106,8 @@ export async function addSchoolStudentAction(payload: {
     return { success: false, error: error?.message || 'Unexpected database error' };
   }
 
-  return { success: true, student: data };
-
-  if (error) {
-    return { success: false, error: error?.message || 'Unexpected database error' };
-  }
-
   revalidatePath(`/admin/school-projects/${projectId}`);
-  return { success: true };
+  return { success: true, student: data };
 }
 
 // 3. Assign Student to Child Shop Branch
@@ -120,7 +122,11 @@ export async function assignStudentsBranchAction(payload: {
       return { success: false, error: 'No students selected for assignment.' };
     }
 
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
     const cleanShopId = (shopId && shopId.trim() !== '') ? shopId.trim() : null;
 
     const { error } = await supabase
@@ -146,7 +152,11 @@ export async function assignStudentsBranchAction(payload: {
 // 4. Mark Student DONE (Initial Completion)
 export async function markStudentDoneAction(studentId: string | number, projectId: string) {
   try {
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
 
     // Query with maybeSingle to inspect the exact result
     const { data: student, error: fetchErr } = await supabase
@@ -216,7 +226,11 @@ export async function flagStudentReturnAction(studentId: string, projectId: stri
     return { success: false, error: 'Please provide the reason for return/alteration.' };
   }
 
-  const supabase = await createClient();
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const supabase = auth.supabase;
 
   const { error } = await supabase
     .from('school_students')
@@ -235,7 +249,11 @@ export async function flagStudentReturnAction(studentId: string, projectId: stri
 
 // 6. Resolve Alteration
 export async function resolveStudentReturnAction(studentId: string, projectId: string) {
-  const supabase = await createClient();
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const supabase = auth.supabase;
 
   const { data: student, error: fetchErr } = await supabase
     .from('school_students')
@@ -299,7 +317,11 @@ export async function updateSchoolStudentAction(payload: {
       return { success: false, error: 'All 4 measurements (Kafada, Hannu, Riga, Wando) are required.' };
     }
 
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
 
     const { error } = await supabase
       .from('school_students')

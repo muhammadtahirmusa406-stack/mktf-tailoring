@@ -1,11 +1,13 @@
 'use server';
 
-import { createClient } from '@/utils/supabase-server';
 import { revalidatePath } from 'next/cache';
+import { requireAdmin } from '@/lib/security/auth-guards';
 
 // 1. Add or Update Single Sewing Cut / Style (Upsert on name)
 export async function addSewingStyleAction(formData: FormData) {
-  const supabase = await createClient();
+  const auth = await requireAdmin();
+  if (!auth.ok) throw new Error(auth.error);
+  const supabase = auth.supabase;
 
   const name = (formData.get('name') as string)?.trim() || 'Custom Style';
   const sewing_charge = parseFloat(formData.get('base_price') as string) || 0;
@@ -62,7 +64,9 @@ export async function addSewingStyleAction(formData: FormData) {
 
 // 2. Add Batch of Embroidery Designs
 export async function addDesignBatchAction(formData: FormData) {
-  const supabase = await createClient();
+  const auth = await requireAdmin();
+  if (!auth.ok) throw new Error(auth.error);
+  const supabase = auth.supabase;
 
   const category = (formData.get('category') as string)?.trim() || 'General';
   const codePrefix = ((formData.get('code_prefix') as string)?.trim() || 'DES').toUpperCase();
@@ -136,7 +140,11 @@ export async function deleteSewingStyleAction(idOrFormData: string | FormData): 
       return { success: false, error: 'Style ID is required.' };
     }
 
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
     const { error } = await supabase.from('sewing_styles').delete().eq('id', id);
     if (error) throw error;
 
@@ -151,7 +159,11 @@ export async function deleteSewingStyleAction(idOrFormData: string | FormData): 
 // 3. Bulk Upload Files Action for Design Catalog
 export async function bulkUploadFilesAction(formData: FormData) {
   try {
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
     const files = formData.getAll('files') as File[];
     const category = (formData.get('category') as string) || 'EMBROIDERY';
 
@@ -222,7 +234,11 @@ export async function deleteDesignAction(idOrFormData: string | FormData): Promi
       return { success: false, error: 'Design ID is required.' };
     }
 
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
     const { error } = await supabase.from('embroidery_designs').delete().eq('id', id);
     if (error) throw error;
 
@@ -240,7 +256,11 @@ export async function deleteMultipleDesignsAction(ids: string[]): Promise<{ succ
     if (!ids || ids.length === 0) {
       return { success: false, error: 'No design IDs provided.' };
     }
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
     const { error } = await supabase.from('embroidery_designs').delete().in('id', ids);
     if (error) throw error;
 
@@ -260,7 +280,11 @@ export async function deleteMultipleStylesAction(ids: string[]): Promise<{ succe
     if (!ids || ids.length === 0) {
       return { success: false, error: 'No style IDs provided.' };
     }
-    const supabase = await createClient();
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
     const { error } = await supabase.from('sewing_styles').delete().in('id', ids);
     if (error) throw error;
 
