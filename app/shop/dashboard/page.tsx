@@ -171,7 +171,14 @@ export default async function ChildShopDashboardPage({
               target="_blank"
               className="px-3.5 py-2 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] font-medium text-xs transition"
             >
-              + New Intake </Link>
+              + New Intake
+            </Link>
+            <Link
+              href="/auth/signout?next=/staff/login"
+              className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-bold text-rose-300 transition"
+            >
+              Sign Out
+            </Link>
           </div>
         </div>
 

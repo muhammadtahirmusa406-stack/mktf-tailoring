@@ -453,6 +453,10 @@ export async function submitOrderWithReceiptAction(formData: FormData) {
     const authoritativeAmountPaid =
       rawAmountPaid >= expectedAmountToPay ? rawAmountPaid : expectedAmountToPay;
 
+    const hasVendorFabric = Boolean(serverVendorId && serverFabricAmountNgn > 0);
+    const handoverPin = hasVendorFabric ? String(crypto.randomInt(1000, 10000)) : null;
+    const handoverToken = hasVendorFabric ? crypto.randomBytes(16).toString('hex') : null;
+
     const { data: newOrder, error: insertErr } = await supabase
       .from('orders')
       .insert({
@@ -465,12 +469,16 @@ export async function submitOrderWithReceiptAction(formData: FormData) {
         sewing_style_id: payload.sewingStyleId,
         vendor_id: serverVendorId,
         fabric_amount_ngn: serverFabricAmountNgn,
-        yards,
-        recipient_category: recipientCategory,
+        fabric_handover_pin: handoverPin,
+        fabric_handover_token: handoverToken,
+        fabric_handover_status: hasVendorFabric ? 'pending' : null,
+        dealer_payout_status: hasVendorFabric ? 'pending' : null,
         customer_measurements: {
           ...(payload.measurements || {}),
           yards_ordered: yards,
-          recipient_category: recipientCategory,
+            ...(payload.fabricId ? { fabric_item_id: payload.fabricId } : {}),
+          ...(payload.fabricCode ? { fabric_code: payload.fabricCode } : {}),
+          ...(payload.fabricTitle ? { fabric_title: payload.fabricTitle } : {}),
         },
         total_price: authoritativeTotal,
         amount_paid: authoritativeAmountPaid,
@@ -613,6 +621,10 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
       },
     ];
 
+    const hasCustomVendorFabric = Boolean(serverVendorId && serverFabricAmountNgn > 0);
+    const customHandoverPin = hasCustomVendorFabric ? String(crypto.randomInt(1000, 10000)) : null;
+    const customHandoverToken = hasCustomVendorFabric ? crypto.randomBytes(16).toString('hex') : null;
+
     const { data: newOrder, error: insertErr } = await supabase
       .from('orders')
       .insert({
@@ -622,8 +634,10 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
         sewing_style_id: payload.sewingStyleId,
         vendor_id: serverVendorId,
         fabric_amount_ngn: serverFabricAmountNgn,
-        yards,
-        recipient_category: recipientCategory,
+        fabric_handover_pin: customHandoverPin,
+        fabric_handover_token: customHandoverToken,
+        fabric_handover_status: hasCustomVendorFabric ? 'pending' : null,
+        dealer_payout_status: hasCustomVendorFabric ? 'pending' : null,
         sewing_style_name_at_order: styleName,
         design_reference_at_order: 'CUSTOM-DESIGN',
         design_name_at_order: 'Bespoke Custom Design',
@@ -635,7 +649,9 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
         customer_measurements: {
           ...(payload.measurements || {}),
           yards_ordered: yards,
-          recipient_category: recipientCategory,
+            ...(payload.fabricId ? { fabric_item_id: payload.fabricId } : {}),
+          ...(payload.fabricCode ? { fabric_code: payload.fabricCode } : {}),
+          ...(payload.fabricTitle ? { fabric_title: payload.fabricTitle } : {}),
         },
         total_price: 0,
         amount_paid: 0,

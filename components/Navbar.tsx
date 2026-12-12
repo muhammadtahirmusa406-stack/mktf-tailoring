@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -26,77 +26,127 @@ export default function Navbar({ role }: { role?: string }) {
   const router = useRouter();
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const [shopName, setShopName] = useState<string>('');
+  const [authState, setAuthState] = useState<{
+    checked: boolean;
+    isAuthenticated: boolean;
+    resolvedRole: string;
+    hasActiveBranch: boolean;
+  }>({
+    checked: false,
+    isAuthenticated: false,
+    resolvedRole: (role || '').toLowerCase(),
+    hasActiveBranch: false,
+  });
 
   useEffect(() => {
-    async function loadShopIdentity() {
+    let active = true;
+
+    async function loadIdentity() {
       try {
         const supabase = createBrowserClient(
           process.env.NEXT_PUBLIC_SUPABASE_URL!,
           process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
         );
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user) {
+          if (active) {
+            setAuthState({
+              checked: true,
+              isAuthenticated: false,
+              resolvedRole: '',
+              hasActiveBranch: false,
+            });
+          }
+          return;
+        }
 
         const metaBranch = user.user_metadata?.branch_name;
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle();
+        const [{ data: profile }, { data: ownedShop }] = await Promise.all([
+          supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+          supabase
+            .from('child_shops')
+            .select('id, name, status')
+            .eq('owner_profile_id', user.id)
+            .eq('status', 'active')
+            .maybeSingle(),
+        ]);
 
-        const rawName = metaBranch || profile?.shop_name || profile?.full_name || '';
+        const rawName =
+          ownedShop?.name || metaBranch || profile?.shop_name || profile?.full_name || '';
 
-        if (rawName) {
+        if (rawName && active) {
           let cleanName = rawName.replace(/Artisan/gi, '').trim();
           if (!cleanName.toLowerCase().startsWith('mktf')) {
             cleanName = 'MKTF ' + cleanName;
           }
           setShopName(cleanName);
         }
+
+        const dbRole = (profile?.role || role || '').toLowerCase();
+        const isBranchActive = Boolean(ownedShop?.id || profile?.child_shop_id);
+
+        if (active) {
+          setAuthState({
+            checked: true,
+            isAuthenticated: true,
+            resolvedRole: dbRole,
+            hasActiveBranch: isBranchActive,
+          });
+        }
       } catch (err) {
-        console.error('Failed to load shop name:', err);
+        console.error('Failed to load user identity:', err);
+        if (active) {
+          setAuthState((prev) => ({ ...prev, checked: true }));
+        }
       }
     }
 
-    loadShopIdentity();
-  }, [pathname]);
+    loadIdentity();
+    return () => {
+      active = false;
+    };
+  }, [pathname, role]);
 
-  const handleSignOut = async () => {
+  const handleSignOut = async (redirectTo = '/login') => {
     try {
       const supabase = createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
       );
       await supabase.auth.signOut();
-      router.push('/login');
+      router.push(redirectTo);
       router.refresh();
     } catch {
-      window.location.href = '/login';
+      window.location.href = redirectTo;
     }
   };
 
   const currentPath = pathname || '';
 
-  // 0. Hide navbar on auth routes
-  const isAuthRoute =
+  // 0. Hide navbar completely on auth, onboarding, vendor, and public catalogue routes
+  const isAuthOrStandaloneRoute =
     currentPath === '/login' ||
     currentPath.startsWith('/login') ||
     currentPath === '/staff/login' ||
     currentPath.startsWith('/staff/login') ||
     currentPath === '/staff/register' ||
-    currentPath.startsWith('/staff/register');
-
-  if (
-    isAuthRoute ||
+    currentPath.startsWith('/staff/register') ||
     currentPath.startsWith('/partner/choose') ||
+    currentPath.startsWith('/partner/apply') ||
+    currentPath.startsWith('/partner/status') ||
     currentPath.startsWith('/vendor') ||
-    currentPath.startsWith('/catalogue')
-  ) {
+    currentPath.startsWith('/catalogue');
+
+  if (isAuthOrStandaloneRoute) {
     return null;
   }
 
   // 1. Customer-Facing Routes
   const isCustomerRoute =
+    currentPath === '/' ||
     currentPath.startsWith('/order') ||
     currentPath.startsWith('/track') ||
     currentPath.startsWith('/contact') ||
@@ -158,18 +208,33 @@ export default function Navbar({ role }: { role?: string }) {
     );
   }
 
+  // Wait until auth & role check resolves before rendering any internal dashboard navigation
+  if (!authState.checked || !authState.isAuthenticated) {
+    return null;
+  }
+
+  const resolvedRole = authState.resolvedRole;
+  const isAdmin = resolvedRole === 'admin' || resolvedRole === 'master_admin';
+  const isStaff =
+    resolvedRole === 'tailor' ||
+    resolvedRole === 'child_shop' ||
+    resolvedRole === 'staff';
+
   // 2. Child Shop / Artisan / Staff Routes (Matte Charcoal)
   const isArtisanRoute =
     currentPath.startsWith('/staff') ||
-    currentPath.startsWith('/shop') ||
-    currentPath.startsWith('/partner') ||
-    role === 'child_shop';
+    currentPath.startsWith('/shop');
 
   if (isArtisanRoute && !currentPath.startsWith('/admin')) {
+    // Do not expose workshop navigation unless user is an admin or an active branch staff member
+    if (!isAdmin && (!isStaff || !authState.hasActiveBranch)) {
+      return null;
+    }
+
     return (
       <header className="bg-[#121212] border-b border-neutral-800 text-[#ededed] sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link href="/shop/dashboard" className="flex items-center gap-3 group">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <Link href="/shop/dashboard" className="flex items-center gap-3 group shrink-0">
             <div className="w-9 h-9 rounded-lg bg-[#222222] border border-neutral-700 flex items-center justify-center text-neutral-200">
               <Scissors className="w-4 h-4" strokeWidth={1.75} />
             </div>
@@ -183,11 +248,11 @@ export default function Navbar({ role }: { role?: string }) {
             </div>
           </Link>
 
-          <nav className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium overflow-x-auto">
             <Link
-              href="/staff/branch-floor"
+              href="/shop/dashboard"
               className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 ${
-                currentPath === '/staff/branch-floor' || currentPath.startsWith('/shop')
+                currentPath.startsWith('/shop') || currentPath === '/staff/branch-floor'
                   ? 'bg-[#222222] text-[#ededed] border border-neutral-700/80'
                   : 'text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c]'
               }`}
@@ -215,13 +280,26 @@ export default function Navbar({ role }: { role?: string }) {
               <MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>Support Desk</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => handleSignOut('/staff/login')}
+              className="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold transition flex items-center gap-1.5 whitespace-nowrap text-xs cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              <span>Sign Out</span>
+            </button>
           </nav>
         </div>
       </header>
     );
   }
 
-  // 3. Master Atelier Hub (Admin Only) — Matte Charcoal Top Bar + Supabase-Style Hover Rail
+  // 3. Master Atelier Hub (Strictly Admin Only — never render as fallback for non-admins)
+  if (!isAdmin || !currentPath.startsWith('/admin')) {
+    return null;
+  }
+
   const primaryTopLinks = [
     { href: '/admin', label: 'Dashboard', Icon: LayoutDashboard },
     { href: '/admin/orders', label: 'Workshop Orders', Icon: Package },
@@ -235,16 +313,8 @@ export default function Navbar({ role }: { role?: string }) {
     { href: '/admin/school-projects', label: 'School Projects', Icon: GraduationCap },
     { href: '/admin/shops', label: 'Child Shops', Icon: Store },
     { href: '/admin/catalog', label: 'Catalog', Icon: Palette },
-    { href: '/staff/branch-floor', label: 'Artisan Floor', Icon: Scissors },
+    { href: '/shop/dashboard', label: 'Artisan Floor', Icon: Scissors },
   ];
-
-  if (
-    pathname?.startsWith('/vendor') ||
-    pathname?.startsWith('/catalogue') ||
-    pathname?.startsWith('/partner/choose')
-  ) {
-    return null;
-  }
 
   return (
     <>
@@ -293,6 +363,15 @@ export default function Navbar({ role }: { role?: string }) {
               <span>Intake Form</span>
               <ArrowUpRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             </Link>
+
+            <button
+              type="button"
+              onClick={() => handleSignOut('/login')}
+              className="ml-1 px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold transition flex items-center gap-1.5 whitespace-nowrap text-xs cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
           </nav>
         </div>
       </header>
@@ -368,7 +447,7 @@ export default function Navbar({ role }: { role?: string }) {
 
           <button
             type="button"
-            onClick={handleSignOut}
+            onClick={() => handleSignOut('/login')}
             title="Sign Out"
             className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition whitespace-nowrap cursor-pointer"
           >

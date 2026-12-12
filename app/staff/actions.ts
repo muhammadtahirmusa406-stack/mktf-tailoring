@@ -1,10 +1,12 @@
-'use server';
+﻿'use server';
 
 import { createClient } from '@/utils/supabase-server';
 import { redirect } from 'next/navigation';
 import { checkLoginBruteForce, recordLoginAttempt } from '@/lib/security/brute-force-guard';
 
-export async function loginStaffAction(formData: FormData): Promise<{ success: boolean; role?: string; error?: string }> {
+export async function loginStaffAction(
+  formData: FormData
+): Promise<{ success: boolean; role?: string; redirectTo?: string; error?: string; unregistered?: boolean }> {
   try {
     const email = (formData.get('email') as string)?.trim().toLowerCase();
     const password = (formData.get('password') as string)?.trim();
@@ -18,6 +20,35 @@ export async function loginStaffAction(formData: FormData): Promise<{ success: b
     const guard = await checkLoginBruteForce(supabase, email);
     if (guard.blocked) {
       return { success: false, error: guard.message || 'Too many failed attempts. Please try again later.' };
+    }
+
+    // 1. Check if email is registered in profiles first
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('id, role, is_active')
+      .ilike('email', email)
+      .maybeSingle();
+
+    if (!existingProfile) {
+      await recordLoginAttempt(supabase, {
+        ip: guard.ip,
+        email,
+        portal: 'STAFF_PORTAL',
+        success: false,
+        reason: 'Unregistered email attempted staff login',
+      });
+      return {
+        success: false,
+        unregistered: true,
+        error: 'This email is not registered yet. Please register your Child Shop or Vendor account first.',
+      };
+    }
+
+    if (existingProfile.is_active === false) {
+      return {
+        success: false,
+        error: 'This account has been deactivated. Contact MKTF Master Admin.',
+      };
     }
 
     const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
@@ -40,7 +71,7 @@ export async function loginStaffAction(formData: FormData): Promise<{ success: b
         typeof audit.remainingAttempts === 'number' && audit.remainingAttempts <= 2
           ? ` (${audit.remainingAttempts} attempt${audit.remainingAttempts === 1 ? '' : 's'} left before 15-min security lockout)`
           : '';
-      return { success: false, error: (authError?.message || 'Invalid login credentials.') + warnSuffix };
+      return { success: false, error: 'Incorrect password for this registered email.' + warnSuffix };
     }
 
     await recordLoginAttempt(supabase, {
@@ -50,16 +81,40 @@ export async function loginStaffAction(formData: FormData): Promise<{ success: b
       success: true,
     });
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', authData.user.id)
+    const roleRaw = (existingProfile.role || '').toLowerCase();
+    if (roleRaw === 'admin' || roleRaw === 'master_admin') {
+      return { success: true, role: 'MASTER_ADMIN', redirectTo: '/admin/orders' };
+    }
+
+    const { data: vendor } = await supabase
+      .from('vendor_partners')
+      .select('id')
+      .eq('owner_profile_id', authData.user.id)
       .maybeSingle();
 
-    const roleRaw = (profile?.role || '').toLowerCase();
-    const role = (roleRaw === 'admin' || roleRaw === 'master_admin') ? 'MASTER_ADMIN' : 'STAFF';
+    if (vendor) {
+      return { success: true, role: 'VENDOR', redirectTo: '/vendor/dashboard' };
+    }
 
-    return { success: true, role };
+    const { data: shop } = await supabase
+      .from('child_shops')
+      .select('id, status')
+      .eq('owner_profile_id', authData.user.id)
+      .maybeSingle();
+
+    if (shop) {
+      return {
+        success: true,
+        role: 'STAFF',
+        redirectTo: shop.status === 'active' || roleRaw === 'child_shop' ? '/shop/dashboard' : '/partner/status',
+      };
+    }
+
+    if (roleRaw === 'tailor' || roleRaw === 'staff') {
+      return { success: true, role: 'STAFF', redirectTo: '/shop/dashboard' };
+    }
+
+    return { success: true, role: 'UNASSIGNED', redirectTo: '/partner/choose' };
   } catch (err: any) {
     return { success: false, error: err.message || 'Login failed.' };
   }
@@ -76,6 +131,7 @@ export async function logoutStaffAction() {
   await supabase.auth.signOut();
   redirect('/staff/login');
 }
+
 export async function registerChildShopAction(formData: FormData) {
   try {
     const branchName = (formData.get('branchName') as string)?.trim();
@@ -95,7 +151,6 @@ export async function registerChildShopAction(formData: FormData) {
 
     const supabase = await createClient();
 
-    // 1. Sign up user
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
@@ -112,17 +167,20 @@ export async function registerChildShopAction(formData: FormData) {
       return { success: false, error: authError?.message || 'Failed to create branch account.' };
     }
 
-    // 2. Insert or update profile record with role
     const { error: profileError } = await supabase
       .from('profiles')
-      .upsert({
-        id: authData.user.id,
-        email,
-        full_name: fullName,
-        role: 'tailor',
-        shop_name: branchName,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'id' });
+      .upsert(
+        {
+          id: authData.user.id,
+          email,
+          full_name: fullName,
+          role: 'tailor',
+          shop_name: branchName,
+          is_active: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      );
 
     if (profileError) {
       console.warn('Profile sync warning:', profileError.message);
