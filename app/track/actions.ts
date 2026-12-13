@@ -206,9 +206,16 @@ export async function respondToCustomQuoteAction(params: {
   action: 'counter_offer' | 'accept_quote' | 'message';
   proposedPrice?: number;
   message?: string;
-}): Promise<{ success: boolean; error?: string }> {
+}): Promise<{ success: boolean; error?: string; combinedTotal?: number }> {
   try {
     const supabase = await createClient();
+
+    const { data: existingOrder } = await supabase
+      .from('orders')
+      .select('id, sewing_style_id, sewing_charge_at_order, sewing_fee, fabric_amount_ngn, design_price_at_order, total_price')
+      .ilike('order_reference', params.orderReference.trim())
+      .maybeSingle();
+
     const { error } = await supabase.rpc('customer_respond_to_quote', {
       p_order_reference: params.orderReference,
       p_action: params.action,
@@ -220,9 +227,50 @@ export async function respondToCustomQuoteAction(params: {
       return { success: false, error: error.message };
     }
 
+    let combinedTotal: number | undefined = undefined;
+
+    if (existingOrder && params.action === 'accept_quote') {
+      let sewingBase = Number(existingOrder.sewing_charge_at_order ?? existingOrder.sewing_fee ?? 0);
+      if (sewingBase <= 0 && existingOrder.sewing_style_id) {
+        const { data: s } = await supabase
+          .from('sewing_styles')
+          .select('sewing_charge, base_price')
+          .eq('id', existingOrder.sewing_style_id)
+          .maybeSingle();
+        if (s) sewingBase = Number(s.sewing_charge ?? s.base_price ?? 0);
+      }
+      const fabricBase = Number(existingOrder.fabric_amount_ngn ?? 0);
+      const baseCharges = sewingBase + fabricBase;
+      const acceptedDesignAmount =
+        Number(existingOrder.design_price_at_order) > 0
+          ? Number(existingOrder.design_price_at_order)
+          : Number(params.proposedPrice || 0);
+
+      const currentTotal = Number(existingOrder.total_price || 0);
+      combinedTotal =
+        currentTotal >= baseCharges + acceptedDesignAmount && currentTotal > 0
+          ? currentTotal
+          : baseCharges + acceptedDesignAmount;
+
+      await supabase
+        .from('orders')
+        .update({
+          sewing_charge_at_order: sewingBase,
+          sewing_fee: sewingBase,
+          design_price_at_order: acceptedDesignAmount,
+          embroidery_fee: acceptedDesignAmount,
+          total_price: combinedTotal,
+          total_price_at_order: combinedTotal,
+          status: 'QUOTE_ACCEPTED',
+          quote_status: 'ACCEPTED',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existingOrder.id);
+    }
+
     revalidatePath('/track');
     revalidatePath('/admin/orders');
-    return { success: true };
+    return { success: true, combinedTotal };
   } catch (err: any) {
     return { success: false, error: err.message || 'Failed to submit response.' };
   }
@@ -232,7 +280,7 @@ export async function payAcceptedCustomQuoteAction(formData: FormData) {
   try {
     const supabase = await createClient();
     const orderId = formData.get('orderId') as string;
-    const depositPlan = (formData.get('depositPlan') as string) || '50_PERCENT';
+    const depositPlan = (formData.get('depositPlan') as string) || '80_PERCENT';
     const file = formData.get('receiptFile') as File | null;
     const verificationDataJson = formData.get('verificationData') as string;
 
@@ -272,13 +320,13 @@ export async function payAcceptedCustomQuoteAction(formData: FormData) {
     }
 
     const isFull = depositPlan === '100_PERCENT';
-    const expectedAmount = isFull ? totalPrice : Math.round(totalPrice * 0.5);
+    const expectedAmount = isFull ? totalPrice : Math.round(totalPrice * 0.8);
     const foundAmount = Number(verification.foundAmount) || 0;
 
     if (Math.abs(foundAmount - expectedAmount) > 0.01) {
       return {
         success: false,
-        error: `Amount mismatch: Receipt shows ₦${foundAmount.toLocaleString()}, expected ₦${expectedAmount.toLocaleString()} (${isFull ? '100%' : '50% deposit'}).`,
+        error: `Amount mismatch: Receipt shows ₦${foundAmount.toLocaleString()}, expected ₦${expectedAmount.toLocaleString()} (${isFull ? '100%' : '80% deposit'}).`,
       };
     }
 
@@ -301,8 +349,8 @@ export async function payAcceptedCustomQuoteAction(formData: FormData) {
       .from('orders')
       .update({
         amount_paid: expectedAmount,
-        payment_choice: isFull ? '100_PERCENT_FULL' : '50_PERCENT_DEPOSIT',
-        payment_status: isFull ? '100%_FULLY_PAID' : '50%_DEPOSIT_PAID',
+        payment_choice: isFull ? '100_PERCENT_FULL' : '80_PERCENT_DEPOSIT',
+        payment_status: isFull ? '100%_FULLY_PAID' : '80%_DEPOSIT_PAID',
         status: 'CUTTING',
         quote_status: 'DEPOSIT_PAID',
         receipt_url: receiptUrl || order.receipt_url,

@@ -105,7 +105,7 @@ export default function OrderCatalogClient({
   const [customDesignFile, setCustomDesignFile] = useState<File | null>(null);
   const [customDesignPreview, setCustomDesignPreview] = useState<string | null>(null);
   const [customDesignNotes, setCustomDesignNotes] = useState('');
-  const [paymentPlan, setPaymentPlan] = useState<'50_PERCENT' | '100_PERCENT'>('50_PERCENT');
+  const [paymentPlan, setPaymentPlan] = useState<'80_PERCENT' | '100_PERCENT'>('80_PERCENT');
 
   // Measurements Map: { [measurement_definition_id]: integerString }
   const [measurements, setMeasurements] = useState<Record<string, string>>({});
@@ -262,7 +262,7 @@ export default function OrderCatalogClient({
     // Auto-verify with OCR
     setVerifyingReceipt(true);
     try {
-      const amountDue = paymentPlan === '50_PERCENT' ? Math.round(totalPrice / 2) : totalPrice;
+      const amountDue = paymentPlan === '80_PERCENT' ? Math.round(totalPrice * 0.8) : totalPrice;
       const res = await verifyBankReceipt(
         file,
         bankDetails.accountNumber,
@@ -291,7 +291,7 @@ export default function OrderCatalogClient({
     }
     setSubmitting(true);
     try {
-      const amountDue = paymentPlan === '50_PERCENT' ? Math.round(totalPrice / 2) : totalPrice;
+      const amountDue = paymentPlan === '80_PERCENT' ? Math.round(totalPrice * 0.8) : totalPrice;
       const formData = new FormData();
       formData.append(
         'orderData',
@@ -522,7 +522,7 @@ export default function OrderCatalogClient({
   const fabricPricePerYard = selectedFabric ? Number(selectedFabric.price_ngn || 0) : 0;
   const fabricCost = selectedFabric && isYardageValid ? Math.round(fabricPricePerYard * yardsOrdered) : 0;
   const totalPrice = isCustomDesign ? 0 : stylePrice + designPrice + fabricCost;
-  const payableToday = isCustomDesign ? 0 : (paymentPlan === '50_PERCENT' ? Math.round(totalPrice * 0.5) : totalPrice);
+  const payableToday = isCustomDesign ? 0 : (paymentPlan === '80_PERCENT' ? Math.round(totalPrice * 0.8) : totalPrice);
 
   async function handleSubmitOrder() {
     if (!isYardageValid) {
@@ -1471,7 +1471,7 @@ export default function OrderCatalogClient({
             <div style={{ borderTop: '1px dashed #cbd5e1', paddingTop: '16px', marginBottom: '20px' }}>
               {isCustomDesign ? (
                 <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '10px', padding: '12px', fontSize: '0.82rem', color: '#92400e', lineHeight: 1.45 }}>
-                  <strong>Custom Quote Flow:</strong> Submit your measurements &amp; design free now. You will receive our price quote in-app, negotiate if needed, and pay your 50% or 100% deposit once agreed.
+                  <strong>Custom Quote Flow:</strong> Submit your measurements &amp; design free now. You will receive our price quote in-app, negotiate if needed, and pay your 80% or 100% deposit once agreed.
                 </div>
               ) : (
                 <>
@@ -1480,7 +1480,7 @@ export default function OrderCatalogClient({
                     <span style={{ fontSize: '1.35rem', fontWeight: 900, color: '#059669' }}>₦{totalPrice.toLocaleString()}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Payable (100% / 50%):</span>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Payable (100% / 80%):</span>
                     <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0284c7' }}>
                       ₦{payableToday.toLocaleString()}
                     </span>
@@ -2047,10 +2047,10 @@ export default function OrderCatalogClient({
                     type="radio"
                     name="paymentPlan"
                     value="50_PERCENT"
-                    checked={paymentPlan === '50_PERCENT'}
-                    onChange={() => setPaymentPlan('50_PERCENT')}
+                    checked={paymentPlan === '80_PERCENT'}
+                    onChange={() => setPaymentPlan('80_PERCENT')}
                   />
-                  50% Initial Commitment Deposit (₦{Math.round(totalPrice * 0.5).toLocaleString()})
+                  80% Initial Commitment Deposit (₦{Math.round(totalPrice * 0.8).toLocaleString()})
                 </label>
               </div>
             </div>
@@ -2391,10 +2391,10 @@ export default function OrderCatalogClient({
             <div style={{ background: '#0f172a', color: '#ffffff', padding: '18px 20px', borderRadius: '12px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <span style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'block' }}>
-                  {paymentPlan === '50_PERCENT' ? '50% Initial Deposit Due' : '100% Full Payment Due'}
+                  {paymentPlan === '80_PERCENT' ? '80% Initial Deposit Due' : '100% Full Payment Due'}
                 </span>
                 <span style={{ fontSize: '1.6rem', fontWeight: 900, color: '#38bdf8' }}>
-                  ₦{(paymentPlan === '50_PERCENT' ? Math.round(totalPrice / 2) : totalPrice).toLocaleString()}
+                  ₦{(paymentPlan === '80_PERCENT' ? Math.round(totalPrice * 0.8) : totalPrice).toLocaleString()}
                 </span>
               </div>
               <span style={{ fontSize: '0.75rem', background: 'rgba(255,255,255,0.15)', padding: '4px 10px', borderRadius: '20px', fontWeight: 600 }}>

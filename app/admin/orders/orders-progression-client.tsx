@@ -19,6 +19,7 @@ export default function OrdersProgressionClient({
   const [historySearch, setHistorySearch] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [lightboxImg, setLightboxImg] = useState<{ src: string; title: string } | null>(null);
+  const [expandedChatIds, setExpandedChatIds] = useState<Record<string, boolean>>({});
 
   // Multi-selection state
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -233,116 +234,151 @@ export default function OrdersProgressionClient({
                     </div>
                   </div>
                   {/* Custom Design Quote & In-App Negotiation Panel */}
-                  {ord.is_custom_design && (ord.status === 'PENDING_QUOTE' || ord.status === 'QUOTE_SENT' || ord.status === 'COUNTER_OFFER' || ord.status === 'QUOTE_ACCEPTED') && (
-                    <div className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-neutral-700 space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium tracking-tight text-neutral-400 uppercase tracking-wider text-[10px]">
-                          Custom Design Quote ({ord.quote_status || ord.status})
-                        </span>
-                        {ord.design_image_url && (
-                          <button
-                            type="button"
-                            onClick={() => setLightboxImg({ src: ord.design_image_url, title: `${ord.customer_name} - Custom Design` })}
-                            className="text-[10px] font-medium text-neutral-200 underline cursor-pointer"
-                          >
-                            Inspect Sample
-                          </button>
-                        )}
-                      </div>
+                  {ord.is_custom_design && (ord.status === 'PENDING_QUOTE' || ord.status === 'QUOTE_SENT' || ord.status === 'COUNTER_OFFER' || ord.status === 'QUOTE_ACCEPTED') && (() => {
+                    const isAccepted = ord.status === 'QUOTE_ACCEPTED' || ord.quote_status === 'ACCEPTED';
+                    const isChatOpen = !isAccepted || Boolean(expandedChatIds[ord.id]);
+                    const threadItems = Array.isArray(ord.negotiation_thread) ? ord.negotiation_thread : [];
+                    const sewingBase = Number(ord.sewing_charge_at_order ?? ord.sewing_fee ?? 0);
+                    const fabricBase = Number(ord.fabric_amount_ngn ?? 0);
+                    const designCharge = Number(ord.design_price_at_order ?? ord.embroidery_fee ?? 0);
 
-                      {ord.custom_design_notes && (
-                        <p className="text-[11px] text-neutral-300 italic">&ldquo;{ord.custom_design_notes}&rdquo;</p>
-                      )}
-
-                      {Array.isArray(ord.negotiation_thread) && ord.negotiation_thread.length > 0 && (
-                        <div className="max-h-28 overflow-y-auto space-y-1.5 bg-[#121212]/70 p-2 rounded-lg border border-neutral-800/80">
-                          {ord.negotiation_thread.map((msg: any, idx: number) => (
-                            <div key={msg.id || idx} className="text-[10px] leading-snug">
-                              <span className={`font-medium uppercase ${msg.sender === 'admin' ? 'text-emerald-400' : 'text-neutral-200'}`}>
-                                {msg.sender === 'admin' ? 'Atelier' : 'Client'}
-                              </span>
-                              {msg.amount ? <span className="font-mono font-medium text-[#ededed]"> (₦{Number(msg.amount).toLocaleString()})</span> : null}
-                              {msg.message ? <span className="text-neutral-300">: {msg.message}</span> : null}
-                            </div>
-                          ))}
+                    return (
+                      <div className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-neutral-700 space-y-2.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium tracking-tight text-amber-300 uppercase tracking-wider text-[10px]">
+                            Custom Quote ({ord.quote_status || ord.status})
+                          </span>
+                          <div className="flex items-center gap-2">
+                            {isAccepted && threadItems.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setExpandedChatIds((prev) => ({ ...prev, [ord.id]: !prev[ord.id] }))}
+                                className="px-2 py-0.5 rounded bg-[#121212] border border-neutral-700 text-[10px] font-bold text-amber-300 cursor-pointer"
+                              >
+                                {isChatOpen ? 'Hide Chat ▲' : `Show Chat (${threadItems.length}) ▼`}
+                              </button>
+                            )}
+                            {ord.design_image_url && (
+                              <button
+                                type="button"
+                                onClick={() => setLightboxImg({ src: ord.design_image_url, title: `${ord.customer_name} - Custom Design` })}
+                                className="text-[10px] font-medium text-neutral-200 underline cursor-pointer"
+                              >
+                                Inspect Sample
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      )}
 
-                      <form
-                        onSubmit={async (e) => {
-                          e.preventDefault();
-                          const fd = new FormData(e.currentTarget);
-                          const priceVal = Number(fd.get('quotedPrice'));
-                          const noteVal = String(fd.get('quoteNote') || '');
-                          if (!priceVal || priceVal <= 0) {
-                            alert('Enter a valid quote amount.');
-                            return;
-                          }
-                          setUpdatingId(ord.id);
-                          const res = await sendCustomQuoteAction(ord.id, priceVal, noteVal);
-                          setUpdatingId(null);
-                          if (!res.success) {
-                            alert(res.error || 'Failed to send quote.');
-                          } else {
-                            setOrders((prev) =>
-                              prev.map((item) =>
-                                item.id === ord.id
-                                  ? {
-                                      ...item,
-                                      total_price: priceVal,
-                                      status: 'QUOTE_SENT',
-                                      quote_status: 'QUOTE_SENT',
-                                      negotiation_thread: [
-                                        ...(Array.isArray(item.negotiation_thread) ? item.negotiation_thread : []),
-                                        { sender: 'admin', amount: priceVal, message: noteVal || `Quote set to ₦${priceVal.toLocaleString()}` },
-                                      ],
-                                    }
-                                  : item
-                              )
-                            );
-                          }
-                        }}
-                        className="space-y-1.5 pt-1"
-                      >
-                        <div className="flex gap-1.5">
-                          <input
-                            type="number"
-                            name="quotedPrice"
-                            min={0}
-                            step={500}
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            defaultValue={ord.total_price > 0 ? Math.round(Number(ord.total_price)) : ''}
-                            onKeyDown={(e) => {
-                              if (['.', ',', '-', '+', 'e', 'E'].includes(e.key)) {
-                                e.preventDefault();
+                        {(sewingBase > 0 || fabricBase > 0 || designCharge > 0) && (
+                          <div className="flex flex-wrap gap-1.5 text-[10px] font-mono text-neutral-300 bg-[#121212]/70 px-2 py-1.5 rounded-lg border border-neutral-800">
+                            <span>Sewing: ₦{sewingBase.toLocaleString()}</span>
+                            <span>• Fabric: ₦{fabricBase.toLocaleString()}</span>
+                            {designCharge > 0 && <span className="text-emerald-300">• Design: ₦{designCharge.toLocaleString()}</span>}
+                          </div>
+                        )}
+
+                        {isChatOpen && ord.custom_design_notes && (
+                          <p className="text-[11px] text-neutral-300 italic">&ldquo;{ord.custom_design_notes}&rdquo;</p>
+                        )}
+
+                        {isChatOpen && threadItems.length > 0 && (
+                          <div className="max-h-28 overflow-y-auto space-y-1.5 bg-[#121212]/70 p-2 rounded-lg border border-neutral-800/80">
+                            {threadItems.map((msg: any, idx: number) => (
+                              <div key={msg.id || idx} className="text-[10px] leading-snug">
+                                <span className={`font-medium uppercase ${msg.sender === 'admin' ? 'text-emerald-400' : 'text-neutral-200'}`}>
+                                  {msg.sender === 'admin' ? 'Atelier' : 'Client'}
+                                </span>
+                                {msg.amount ? <span className="font-mono font-medium text-[#ededed]"> (₦{Number(msg.amount).toLocaleString()})</span> : null}
+                                {msg.message ? <span className="text-neutral-300">: {msg.message}</span> : null}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {!isAccepted && (
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              const fd = new FormData(e.currentTarget);
+                              const designPriceVal = Number(fd.get('quotedPrice'));
+                              const noteVal = String(fd.get('quoteNote') || '');
+                              if (!designPriceVal || designPriceVal <= 0) {
+                                alert('Enter a valid custom design quote amount.');
+                                return;
+                              }
+                              setUpdatingId(ord.id);
+                              const res = await sendCustomQuoteAction(ord.id, designPriceVal, noteVal);
+                              setUpdatingId(null);
+                              if (!res.success) {
+                                alert(res.error || 'Failed to send quote.');
+                              } else {
+                                const newTotal = res.combinedTotal ?? (sewingBase + fabricBase + designPriceVal);
+                                setOrders((prev) =>
+                                  prev.map((item) =>
+                                    item.id === ord.id
+                                      ? {
+                                          ...item,
+                                          design_price_at_order: designPriceVal,
+                                          embroidery_fee: designPriceVal,
+                                          total_price: newTotal,
+                                          status: 'QUOTE_SENT',
+                                          quote_status: 'QUOTE_SENT',
+                                          negotiation_thread: [
+                                            ...(Array.isArray(item.negotiation_thread) ? item.negotiation_thread : []),
+                                            {
+                                              sender: 'admin',
+                                              amount: designPriceVal,
+                                              message: noteVal || `Design quote: ₦${designPriceVal.toLocaleString()} → Total: ₦${newTotal.toLocaleString()}`,
+                                            },
+                                          ],
+                                        }
+                                      : item
+                                  )
+                                );
                               }
                             }}
-                            onInput={(e) => {
-                              const el = e.currentTarget;
-                              const digitsOnly = el.value.replace(/\D/g, '');
-                              if (el.value !== digitsOnly) el.value = digitsOnly;
-                            }}
-                            placeholder="Set Quote (₦)"
-                            className="w-1/2 px-2.5 py-1.5 rounded-lg bg-[#121212] border border-neutral-700/80 text-xs text-[#ededed] font-mono"
-                          />
-                          <input
-                            type="text"
-                            name="quoteNote"
-                            placeholder="Note to client..."
-                            className="w-1/2 px-2.5 py-1.5 rounded-lg bg-[#121212] border border-neutral-700/80 text-xs text-[#ededed]"
-                          />
-                        </div>
-                        <button
-                          type="submit"
-                          disabled={updatingId === ord.id}
-                          className="w-full py-1.5 rounded-lg bg-[#ededed] hover:bg-white text-[#121212] font-medium tracking-tight text-[11px] uppercase tracking-wider transition cursor-pointer"
-                        >
-                          {updatingId === ord.id ? 'Sending Quote...' : 'Send / Update Quote to Client'}
-                        </button>
-                      </form>
-                    </div>
-                  )}
+                            className="space-y-1.5 pt-1"
+                          >
+                            <div className="flex gap-1.5">
+                              <input
+                                type="number"
+                                name="quotedPrice"
+                                min={0}
+                                step={500}
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                defaultValue={designCharge > 0 ? Math.round(designCharge) : ''}
+                                onKeyDown={(e) => {
+                                  if (['.', ',', '-', '+', 'e', 'E'].includes(e.key)) e.preventDefault();
+                                }}
+                                onInput={(e) => {
+                                  const el = e.currentTarget;
+                                  const digitsOnly = el.value.replace(/\D/g, '');
+                                  if (el.value !== digitsOnly) el.value = digitsOnly;
+                                }}
+                                placeholder="Design Quote (₦)"
+                                className="w-1/2 px-2.5 py-1.5 rounded-lg bg-[#121212] border border-neutral-700/80 text-xs text-[#ededed] font-mono"
+                              />
+                              <input
+                                type="text"
+                                name="quoteNote"
+                                placeholder="Note to client..."
+                                className="w-1/2 px-2.5 py-1.5 rounded-lg bg-[#121212] border border-neutral-700/80 text-xs text-[#ededed]"
+                              />
+                            </div>
+                            <button
+                              type="submit"
+                              disabled={updatingId === ord.id}
+                              className="w-full py-1.5 rounded-lg bg-[#ededed] hover:bg-white text-[#121212] font-medium tracking-tight text-[11px] uppercase tracking-wider transition cursor-pointer"
+                            >
+                              {updatingId === ord.id ? 'Sending Quote...' : 'Send Design Quote (+ Sewing & Fabric)'}
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {/* Branch Assignment Selector */}
                   <div className="mt-3">

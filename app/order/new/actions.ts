@@ -52,7 +52,7 @@ export async function createNewOrderAction(orderData: {
   designCode: string;
   designImageUrl?: string | null;
   embroideryFee: number;
-  paymentPlan: '50_PERCENT' | '100_PERCENT';
+  paymentPlan: '80_PERCENT' | '100_PERCENT';
   customerName?: string;
   customerPhone?: string;
   neckStyle?: string;
@@ -142,9 +142,9 @@ export async function createNewOrderAction(orderData: {
     // 2. Compute Authoritative Order Financials
     const total = orderData.sewingFee + orderData.embroideryFee;
     const isFullPay = orderData.paymentPlan === '100_PERCENT';
-    const amountPaid = isFullPay ? total : Math.round(total * 0.5);
-    const paymentStatus = isFullPay ? '100%_FULLY_PAID' : '50%_DEPOSIT_PAID';
-    const paymentChoice = isFullPay ? '100_PERCENT_FULL' : '50_PERCENT_DEPOSIT';
+    const amountPaid = isFullPay ? total : Math.round(total * 0.8);
+    const paymentStatus = isFullPay ? '100%_FULLY_PAID' : '80%_DEPOSIT_PAID';
+    const paymentChoice = isFullPay ? '100_PERCENT_FULL' : '80_PERCENT_DEPOSIT';
 
     const randomHex = crypto.randomBytes(4).toString('hex').toUpperCase();
     const orderRef = `ORD-${randomHex}`;
@@ -445,9 +445,9 @@ export async function submitOrderWithReceiptAction(formData: FormData) {
       serverStylePrice + serverDesignPrice + serverFabricAmountNgn > 0
         ? serverStylePrice + serverDesignPrice + serverFabricAmountNgn
         : Math.max(0, Number(payload.totalAmount) || 0);
-    const isFiftyPercent = payload.paymentPlan === '50_PERCENT';
+    const isFiftyPercent = payload.paymentPlan === '80_PERCENT';
     const expectedAmountToPay = isFiftyPercent
-      ? Math.round(authoritativeTotal / 2)
+      ? Math.round(authoritativeTotal * 0.8)
       : authoritativeTotal;
     const rawAmountPaid = Number(payload.amountToPay) || expectedAmountToPay;
     const authoritativeAmountPaid =
@@ -482,8 +482,8 @@ export async function submitOrderWithReceiptAction(formData: FormData) {
         },
         total_price: authoritativeTotal,
         amount_paid: authoritativeAmountPaid,
-        payment_choice: isFiftyPercent ? '50_PERCENT_DEPOSIT' : '100_PERCENT_FULL',
-        payment_status: isFiftyPercent ? '50%_DEPOSIT_PAID' : '100%_FULLY_PAID',
+        payment_choice: isFiftyPercent ? '80_PERCENT_DEPOSIT' : '100_PERCENT_FULL',
+        payment_status: isFiftyPercent ? '80%_DEPOSIT_PAID' : '100%_FULLY_PAID',
         status: 'CUTTING',
         receipt_url: receiptUrl || null,
         transaction_reference: verification?.referenceId || null,
@@ -655,7 +655,7 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
         },
         total_price: 0,
         amount_paid: 0,
-        payment_choice: payload.paymentPlan === '100_PERCENT' ? '100_PERCENT_FULL' : '50_PERCENT_DEPOSIT',
+        payment_choice: payload.paymentPlan === '100_PERCENT' ? '100_PERCENT_FULL' : '80_PERCENT_DEPOSIT',
         payment_status: 'AWAITING_QUOTE',
         status: 'PENDING_QUOTE',
       })

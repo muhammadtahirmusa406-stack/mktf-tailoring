@@ -333,14 +333,14 @@ export async function confirmFullPaymentAction(orderId: string) {
   return { success: true };
 }
 
-// 5. Send or Revise Custom Design Quote (In-App Negotiation)
+// 5. Send or Revise Custom Design Quote (Additive: Sewing + Fabric + Custom Design Quote)
 export async function sendCustomQuoteAction(
   orderId: string,
-  quotedPrice: number,
+  quotedDesignPrice: number,
   note?: string
-): Promise<ActionResult> {
-  if (!orderId || !quotedPrice || quotedPrice <= 0) {
-    return { success: false, error: 'Please enter a valid quoted amount greater than ₦0.' };
+): Promise<{ success: boolean; error?: string; combinedTotal?: number; baseCharges?: number }> {
+  if (!orderId || !quotedDesignPrice || quotedDesignPrice <= 0) {
+    return { success: false, error: 'Please enter a valid custom design quote greater than ₦0.' };
   }
 
   const auth = await requireAdmin();
@@ -350,7 +350,7 @@ export async function sendCustomQuoteAction(
   const supabase = auth.supabase;
   const { data: order, error: fetchErr } = await supabase
     .from('orders')
-    .select('id, negotiation_thread')
+    .select('id, sewing_style_id, sewing_charge_at_order, sewing_fee, fabric_amount_ngn, negotiation_thread')
     .eq('id', orderId)
     .single();
 
@@ -358,21 +358,50 @@ export async function sendCustomQuoteAction(
     return { success: false, error: 'Custom order not found.' };
   }
 
+  let sewingBase = Number(order.sewing_charge_at_order ?? order.sewing_fee ?? 0);
+  if (sewingBase <= 0 && order.sewing_style_id) {
+    const { data: styleRow } = await supabase
+      .from('sewing_styles')
+      .select('sewing_charge, base_price')
+      .eq('id', order.sewing_style_id)
+      .maybeSingle();
+    if (styleRow) {
+      sewingBase = Number(styleRow.sewing_charge ?? styleRow.base_price ?? 0);
+    }
+  }
+
+  const fabricBase = Number(order.fabric_amount_ngn ?? 0);
+  const baseCharges = sewingBase + fabricBase;
+  const combinedTotal = baseCharges + Math.round(quotedDesignPrice);
+
   const existingThread = Array.isArray(order.negotiation_thread) ? order.negotiation_thread : [];
+  const breakdownParts = [
+    `Custom Design: ₦${Math.round(quotedDesignPrice).toLocaleString()}`,
+    sewingBase > 0 ? `Sewing: ₦${sewingBase.toLocaleString()}` : null,
+    fabricBase > 0 ? `Fabric: ₦${fabricBase.toLocaleString()}` : null,
+  ].filter(Boolean);
+
+  const defaultSummary = `Custom design quoted at ₦${Math.round(quotedDesignPrice).toLocaleString()} (${breakdownParts.join(' + ')}) → Combined Total: ₦${combinedTotal.toLocaleString()}.`;
+
   const newEntry = {
     id: crypto.randomUUID(),
     sender: 'admin',
     action: 'quote_sent',
-    amount: quotedPrice,
-    message: (note || '').trim() || `Atelier quote set to ₦${quotedPrice.toLocaleString()}.`,
+    amount: Math.round(quotedDesignPrice),
+    combined_total: combinedTotal,
+    message: (note || '').trim() ? `${(note || '').trim()} — ${defaultSummary}` : defaultSummary,
     created_at: new Date().toISOString(),
   };
 
   const { data: updatedRow, error: updateErr } = await supabase
     .from('orders')
     .update({
-      total_price: quotedPrice,
-      total_price_at_order: quotedPrice,
+      sewing_charge_at_order: sewingBase,
+      sewing_fee: sewingBase,
+      design_price_at_order: Math.round(quotedDesignPrice),
+      embroidery_fee: Math.round(quotedDesignPrice),
+      total_price: combinedTotal,
+      total_price_at_order: combinedTotal,
       status: 'QUOTE_SENT',
       quote_status: 'QUOTE_SENT',
       negotiation_thread: [...existingThread, newEntry],
@@ -391,5 +420,5 @@ export async function sendCustomQuoteAction(
 
   revalidatePath('/admin/orders');
   revalidatePath('/track');
-  return { success: true };
+  return { success: true, combinedTotal, baseCharges };
 }
