@@ -3,6 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getNigerianBanksAction, saveVendorBankAccountAction } from '../actions';
 
+const CENTRAL_HUB_DESTINATION = {
+  name: 'MKTF Central Admin Workshop (HQ)',
+  city: 'Dutse, Jigawa State',
+  note: 'Deliver cut fabric directly to MKTF Central Admin Hub in Dutse for intake verification & QR/PIN scan.',
+};
+
 type VendorBankInfo = {
   id: string;
   business_name: string;
@@ -17,8 +23,6 @@ type VendorBankInfo = {
 type DispatchOrder = {
   id: string;
   order_reference?: string | null;
-  customer_name?: string | null;
-  customer_phone?: string | null;
   sewing_style_name_at_order?: string | null;
   yards_resolved?: number | null;
   recipient_resolved?: string | null;
@@ -37,12 +41,6 @@ type DispatchOrder = {
     image_url: string | null;
     price_ngn: number | null;
   } | null;
-  destination_shop?: {
-    id: string;
-    name: string;
-    location: string | null;
-    phone: string | null;
-  } | null;
 };
 
 function buildQrUrl(order: DispatchOrder, size = 180) {
@@ -52,6 +50,10 @@ function buildQrUrl(order: DispatchOrder, size = 180) {
     pin: order.fabric_handover_pin || '',
   });
   return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=6&data=${encodeURIComponent(payload)}`;
+}
+
+function isPaymentCleared(status?: string | null) {
+  return ['paid', '100%_FULLY_PAID', '50%_DEPOSIT_PAID'].includes(status || '');
 }
 
 export default function PayoutDispatchPanel({
@@ -128,15 +130,11 @@ export default function PayoutDispatchPanel({
   const handlePrintTag = (order: DispatchOrder) => {
     const code = order.order_reference || order.id.slice(0, 8).toUpperCase();
     const qrUrl = buildQrUrl(order, 200);
-    const fabricLine = order.fabric_item
-      ? `${order.fabric_item.title} (${order.fabric_item.item_code})`
-      : 'Selected Vendor Fabric';
+    const fabricTitle = order.fabric_item?.title || 'Selected Vendor Fabric';
+    const fabricCode = order.fabric_item?.item_code || 'FAB';
     const yardsLine = order.yards_resolved
       ? `${order.yards_resolved} Yards${order.recipient_resolved ? ` (${order.recipient_resolved.toUpperCase()})` : ''}`
       : 'Standard Cut';
-    const shopName = order.destination_shop?.name || 'MKTF HQ / Branch Pending';
-    const shopAddress = order.destination_shop?.location || 'Confirm branch with MKTF HQ before dispatch';
-    const shopPhone = order.destination_shop?.phone || '';
 
     const win = window.open('', '_blank', 'width=460,height=680');
     if (!win) return;
@@ -144,7 +142,7 @@ export default function PayoutDispatchPanel({
       <!doctype html>
       <html>
         <head>
-          <title>Dispatch Tag - ${code}</title>
+          <title>Fabric Dispatch Tag - ${code}</title>
           <style>
             body { font-family: system-ui, -apple-system, sans-serif; padding: 20px; color: #0f172a; text-align: center; }
             .card { border: 2px dashed #0f172a; border-radius: 14px; padding: 20px; max-width: 380px; margin: 0 auto; }
@@ -161,25 +159,23 @@ export default function PayoutDispatchPanel({
             <div class="code">${code}</div>
 
             <div class="box">
-              <div class="box-title">Customer & Cut Specification</div>
-              <div><strong>Customer:</strong> ${order.customer_name || 'MKTF Client'}</div>
-              <div><strong>Fabric:</strong> ${fabricLine}</div>
+              <div class="box-title">Fabric &amp; Cut Specification</div>
+              <div><strong>Fabric Code:</strong> ${fabricCode}</div>
+              <div><strong>Fabric Name:</strong> ${fabricTitle}</div>
               <div><strong>Quantity to Cut:</strong> ${yardsLine}</div>
-              ${order.sewing_style_name_at_order ? `<div><strong>Garment Style:</strong> ${order.sewing_style_name_at_order}</div>` : ''}
             </div>
 
             <div class="box">
-              <div class="box-title">Deliver To (Destination Sewing Shop)</div>
-              <div style="font-weight:800;font-size:14px;">${shopName}</div>
-              <div>${shopAddress}</div>
-              ${shopPhone ? `<div><strong>Shop Tel:</strong> ${shopPhone}</div>` : ''}
+              <div class="box-title">Deliver To</div>
+              <div style="font-weight:800;font-size:14px;">${CENTRAL_HUB_DESTINATION.name}</div>
+              <div>${CENTRAL_HUB_DESTINATION.city}</div>
             </div>
 
             <img src="${qrUrl}" alt="Handover QR" style="margin:12px auto 6px;display:block;width:190px;height:190px;" />
             <div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;">4-Digit Handover PIN</div>
             <div class="pin">${order.fabric_handover_pin || '----'}</div>
-            <div class="meta"><strong>Escrow Payout:</strong> ₦${Number(order.fabric_amount_ngn || 0).toLocaleString()}</div>
-            <div class="meta">Workshop scans QR or enters PIN upon delivery to release payout.</div>
+            <div class="meta"><strong>Expected Fabric Payout:</strong> ₦${Number(order.fabric_amount_ngn || 0).toLocaleString()}</div>
+            <div class="meta">Central Hub scans QR or enters PIN upon delivery to release payout.</div>
           </div>
           <script>window.onload = () => { setTimeout(() => window.print(), 300); };</script>
         </body>
@@ -196,6 +192,13 @@ export default function PayoutDispatchPanel({
     () => dispatchOrders.filter((o) => o.fabric_handover_status === 'confirmed').length,
     [dispatchOrders]
   );
+  const totalExpectedEscrow = useMemo(
+    () =>
+      dispatchOrders
+        .filter((o) => o.dealer_payout_status !== 'paid')
+        .reduce((sum, o) => sum + Number(o.fabric_amount_ngn || 0), 0),
+    [dispatchOrders]
+  );
 
   const filteredOrders = useMemo(() => {
     return dispatchOrders.filter((ord) => {
@@ -207,10 +210,8 @@ export default function PayoutDispatchPanel({
       if (!q) return true;
       return (
         (ord.order_reference || '').toLowerCase().includes(q) ||
-        (ord.customer_name || '').toLowerCase().includes(q) ||
         (ord.fabric_item?.item_code || '').toLowerCase().includes(q) ||
-        (ord.fabric_item?.title || '').toLowerCase().includes(q) ||
-        (ord.destination_shop?.name || '').toLowerCase().includes(q)
+        (ord.fabric_item?.title || '').toLowerCase().includes(q)
       );
     });
   }, [dispatchOrders, dispatchTab, searchQuery]);
@@ -225,7 +226,7 @@ export default function PayoutDispatchPanel({
               Automated Payout Account (Paystack)
             </h3>
             <p className="text-xs text-neutral-400 mt-0.5">
-              Funds are held safely in escrow and transferred automatically when the destination workshop scans your QR or enters your PIN.
+              Fabric funds are held safely in escrow and transferred automatically when MKTF Central Admin (Dutse) scans your QR or enters your PIN.
             </p>
           </div>
           {!isEditingBank && (
@@ -312,7 +313,7 @@ export default function PayoutDispatchPanel({
                 onChange={(e) => setPayoutMode(e.target.value as 'instant' | 'daily_batch')}
                 className="w-full px-3 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-sm focus:outline-none focus:border-neutral-500"
               >
-                <option value="instant">Instant (on workshop scan)</option>
+                <option value="instant">Instant (on hub scan)</option>
                 <option value="daily_batch">Daily Batch (end of day)</option>
               </select>
             </div>
@@ -339,22 +340,28 @@ export default function PayoutDispatchPanel({
         )}
       </section>
 
-      {/* 2. Incoming Customer Fabric Orders & Dispatch Queue */}
+      {/* 2. Incoming Fabric Cut Orders & Central Hub (Dutse) Dispatch Queue */}
       <section className="bg-[#181818] border border-neutral-800/80 rounded-2xl p-5 md:p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h3 className="text-lg font-bold text-white">
-                Customer Fabric Orders & Dispatch Queue
+                Incoming Fabric Orders &amp; Dispatch Queue
               </h3>
               {pendingCount > 0 && (
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-neutral-950 text-xs font-extrabold">
-                  {pendingCount} To Dispatch
+                  {pendingCount} Active Order{pendingCount === 1 ? '' : 's'}
+                </span>
+              )}
+              {totalExpectedEscrow > 0 && (
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+                  Expected Payout: ₦{totalExpectedEscrow.toLocaleString()}
                 </span>
               )}
             </div>
             <p className="text-xs text-neutral-400 mt-1">
-              Cut the exact yards ordered, attach the printed QR tag (or share the 4-digit PIN with your rider), and send to the assigned sewing shop below.
+              Cut the exact number of yards for the fabric code shown below, attach the QR parcel tag (or give the 4-digit PIN to your rider), and deliver directly to{' '}
+              <span className="text-neutral-200 font-semibold">MKTF Central Admin Workshop (Dutse)</span>.
             </p>
           </div>
 
@@ -362,7 +369,7 @@ export default function PayoutDispatchPanel({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search order ref, customer, fabric, or shop..."
+            placeholder="Search order ref, FAB code, or fabric..."
             className="w-full md:w-72 px-3.5 py-2 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-xs focus:outline-none focus:border-neutral-500"
           />
         </div>
@@ -370,9 +377,9 @@ export default function PayoutDispatchPanel({
         {/* Filter Tabs */}
         <div className="flex flex-wrap gap-2 border-b border-neutral-800/80 pb-3">
           {[
-            { id: 'pending', label: `Pending Dispatch (${pendingCount})` },
+            { id: 'pending', label: `To Cut & Dispatch (${pendingCount})` },
             { id: 'completed', label: `Delivered & Verified (${completedCount})` },
-            { id: 'all', label: `All Orders (${dispatchOrders.length})` },
+            { id: 'all', label: `All Fabric Orders (${dispatchOrders.length})` },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -392,7 +399,7 @@ export default function PayoutDispatchPanel({
         {filteredOrders.length === 0 ? (
           <div className="py-10 px-4 text-center border border-dashed border-neutral-800 rounded-2xl text-neutral-400 text-sm">
             {dispatchOrders.length === 0
-              ? 'No paid customer orders have selected your fabrics yet.'
+              ? 'No orders have selected your fabrics yet.'
               : 'No orders match your current filter or search query.'}
           </div>
         ) : (
@@ -401,7 +408,9 @@ export default function PayoutDispatchPanel({
               const code = ord.order_reference || ord.id.slice(0, 8).toUpperCase();
               const isConfirmed = ord.fabric_handover_status === 'confirmed';
               const isPaidOut = ord.dealer_payout_status === 'paid';
+              const paymentCleared = isPaymentCleared(ord.payment_status);
               const qrUrl = buildQrUrl(ord, 150);
+              const ratePerYard = ord.fabric_item?.price_ngn;
 
               return (
                 <div
@@ -409,28 +418,36 @@ export default function PayoutDispatchPanel({
                   className={`rounded-2xl border p-4 md:p-5 transition ${
                     isConfirmed
                       ? 'bg-[#121212]/70 border-neutral-800/80'
-                      : 'bg-[#121212] border-amber-500/30 shadow-lg'
+                      : paymentCleared
+                      ? 'bg-[#121212] border-amber-500/40 shadow-lg'
+                      : 'bg-[#121212] border-sky-500/30 shadow-lg'
                   }`}
                 >
-                  {/* Top Bar: Order Ref, Customer Name, Date & Status */}
+                  {/* Top Bar: Order Ref, Exact FAB Code, Expected Fabric Payout & Status */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-neutral-800/80">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="px-2.5 py-1 rounded-lg bg-[#181818] border border-neutral-700 font-mono text-xs font-extrabold text-amber-300">
                         {code}
                       </span>
-                      <span className="text-sm font-bold text-white">
-                        Customer: {ord.customer_name || 'MKTF Client'}
-                      </span>
+                      {ord.fabric_item?.item_code && (
+                        <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 font-mono text-xs font-extrabold text-amber-400">
+                          {ord.fabric_item.item_code}
+                        </span>
+                      )}
                       {ord.created_at && (
                         <span className="text-[11px] text-neutral-500">
-                          • {new Date(ord.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {new Date(ord.created_at).toLocaleDateString('en-NG', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
-                        ₦{Number(ord.fabric_amount_ngn || 0).toLocaleString()} {isPaidOut ? 'Paid' : 'Escrow'}
+                        Expected Fabric Payout: ₦{Number(ord.fabric_amount_ngn || 0).toLocaleString()}
                       </span>
                       <span
                         className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase ${
@@ -438,110 +455,108 @@ export default function PayoutDispatchPanel({
                             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                             : isConfirmed
                             ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
-                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                            : paymentCleared
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                            : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
                         }`}
                       >
-                        {isPaidOut ? 'Paid Out' : isConfirmed ? 'Delivered ✓' : 'Pending Dispatch'}
+                        {isPaidOut
+                          ? 'Paid Out ✓'
+                          : isConfirmed
+                          ? 'Received at Dutse HQ ✓'
+                          : paymentCleared
+                          ? 'Ready to Cut & Dispatch'
+                          : 'Payment Verifying (Hold Dispatch)'}
                       </span>
                     </div>
                   </div>
 
-                  {/* 3-Column Actionable Body */}
+                  {/* 3-Column Fulfillment Body (Zero Customer PII) */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-4 items-stretch">
-                    {/* Col 1: Chosen Fabric & Yardage to Cut (5 cols) */}
+                    {/* Col 1: Selected Fabric Photo, Exact Code & Number of Yards (5 cols) */}
                     <div className="lg:col-span-5 rounded-xl bg-[#181818] border border-neutral-800/80 p-3.5 flex gap-3.5 items-center">
                       {ord.fabric_item?.image_url ? (
                         <img
                           src={ord.fabric_item.image_url}
                           alt={ord.fabric_item.title}
-                          className="w-20 h-20 rounded-xl object-cover border border-neutral-700 shrink-0"
+                          className="w-24 h-24 rounded-xl object-cover border border-neutral-700 shrink-0"
                         />
                       ) : (
-                        <div className="w-20 h-20 rounded-xl bg-[#222222] border border-neutral-700 flex items-center justify-center text-[10px] font-mono text-neutral-400 shrink-0 text-center px-1">
+                        <div className="w-24 h-24 rounded-xl bg-[#222222] border border-neutral-700 flex items-center justify-center text-xs font-mono font-bold text-amber-400 shrink-0 text-center px-2">
                           {ord.fabric_item?.item_code || 'FABRIC'}
                         </div>
                       )}
 
-                      <div className="min-w-0 flex-1 space-y-1">
+                      <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                          Fabric Chosen by Customer
+                          Selected Fabric &amp; Yardage
                         </div>
                         <div className="font-bold text-sm text-white truncate">
-                          {ord.fabric_item?.title || 'Vendor Fabric'}
+                          {ord.fabric_item?.title || 'Selected Fabric'}
                         </div>
-                        {ord.fabric_item?.item_code && (
-                          <div className="font-mono text-xs text-amber-400 font-bold">
-                            Code: {ord.fabric_item.item_code}
-                          </div>
-                        )}
+                        <div className="font-mono text-xs text-amber-400 font-extrabold">
+                          Exact Code: {ord.fabric_item?.item_code || 'N/A'}
+                        </div>
+
                         <div className="pt-1 flex flex-wrap items-center gap-1.5">
-                          <span className="px-2.5 py-0.5 rounded-md bg-amber-500 text-neutral-950 font-mono text-xs font-extrabold">
-                            Cut: {ord.yards_resolved ? `${ord.yards_resolved} Yards` : 'Check Order'}
+                          <span className="px-2.5 py-1 rounded-md bg-amber-500 text-neutral-950 font-mono text-xs font-extrabold">
+                            Cut: {ord.yards_resolved ? `${ord.yards_resolved} Yards` : 'See Amount'}
                           </span>
                           {ord.recipient_resolved && (
                             <span className="px-2 py-0.5 rounded-md bg-[#222222] border border-neutral-700 text-[10px] font-bold uppercase text-neutral-300">
                               {ord.recipient_resolved}
                             </span>
                           )}
-                          {ord.sewing_style_name_at_order && (
-                            <span className="text-[11px] text-neutral-400">
-                              ({ord.sewing_style_name_at_order})
-                            </span>
-                          )}
                         </div>
+
+                        {ratePerYard && ord.yards_resolved && (
+                          <div className="text-[11px] text-neutral-400 font-mono">
+                            ₦{Number(ratePerYard).toLocaleString()}/yd × {ord.yards_resolved} yds ={' '}
+                            <span className="text-emerald-300 font-bold">
+                              ₦{Number(ord.fabric_amount_ngn || 0).toLocaleString()}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    {/* Col 2: Destination Sewing Shop / Drop-off Address (4 cols) */}
+                    {/* Col 2: Central Admin Delivery Destination — Dutse (4 cols) */}
                     <div className="lg:col-span-4 rounded-xl bg-[#181818] border border-neutral-800/80 p-3.5 flex flex-col justify-between">
                       <div>
                         <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400 mb-1">
-                          Send Fabric To (Destination Shop)
+                          Delivery Destination
                         </div>
-                        {ord.destination_shop ? (
-                          <>
-                            <div className="font-bold text-sm text-white">
-                              {ord.destination_shop.name}
-                            </div>
-                            <p className="text-xs text-neutral-300 mt-1 leading-relaxed">
-                              {ord.destination_shop.location || 'Address not specified'}
-                            </p>
-                          </>
-                        ) : (
-                          <>
-                            <div className="font-bold text-sm text-amber-300">
-                              Awaiting Branch Assignment
-                            </div>
-                            <p className="text-xs text-neutral-400 mt-1 leading-relaxed">
-                              MKTF Admin is routing this order to a sewing shop. Prepare the cut fabric—the shop address will appear here once assigned.
-                            </p>
-                          </>
-                        )}
+                        <div className="font-bold text-sm text-white">
+                          {CENTRAL_HUB_DESTINATION.name}
+                        </div>
+                        <div className="text-xs font-semibold text-amber-300 mt-0.5">
+                          {CENTRAL_HUB_DESTINATION.city}
+                        </div>
+                        <p className="text-xs text-neutral-400 mt-1.5 leading-relaxed">
+                          {paymentCleared
+                            ? CENTRAL_HUB_DESTINATION.note
+                            : 'Payment is currently being verified by MKTF Admin. Prepare the cut yards—once verified, send directly to Dutse Central Hub.'}
+                        </p>
                       </div>
 
-                      {ord.destination_shop?.phone && (
-                        <div className="pt-2.5 mt-2 border-t border-neutral-800/80 flex items-center justify-between text-xs">
-                          <span className="text-neutral-400">Workshop Tel:</span>
-                          <a
-                            href={`tel:${ord.destination_shop.phone}`}
-                            className="font-mono font-bold text-sky-300 hover:underline"
-                          >
-                            {ord.destination_shop.phone}
-                          </a>
-                        </div>
-                      )}
+                      <div className="pt-2.5 mt-2 border-t border-neutral-800/80 flex items-center justify-between text-[11px]">
+                        <span className="text-neutral-400">Dispatch Status:</span>
+                        <span className={`font-bold ${paymentCleared ? 'text-emerald-300' : 'text-sky-300'}`}>
+                          {paymentCleared ? 'Cleared for Dutse Delivery' : 'Hold Until Verified'}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Col 3: Handover QR Code & 4-Digit PIN (3 cols) */}
                     <div className="lg:col-span-3 rounded-xl bg-[#181818] border border-neutral-800/80 p-3.5 flex flex-col items-center justify-between text-center">
                       <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                        Handover QR & PIN
+                        Handover QR &amp; PIN
                       </div>
 
                       {isConfirmed ? (
                         <div className="my-auto py-3">
                           <div className="text-xs font-bold text-emerald-400">
-                            ✓ Verified by Workshop
+                            ✓ Verified by Dutse HQ
                           </div>
                           <div className="text-[11px] text-neutral-400 mt-1">
                             Handover complete
@@ -559,7 +574,9 @@ export default function PayoutDispatchPanel({
 
                           <div className="w-full space-y-2">
                             <div className="flex items-center justify-center gap-2 bg-[#121212] border border-neutral-700 rounded-lg py-1.5 px-2.5">
-                              <span className="text-[10px] uppercase font-bold text-neutral-400">PIN:</span>
+                              <span className="text-[10px] uppercase font-bold text-neutral-400">
+                                PIN:
+                              </span>
                               <span className="font-mono text-base font-black tracking-[0.22em] text-amber-400">
                                 {ord.fabric_handover_pin || '----'}
                               </span>

@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import VendorDashboardClient from './vendor-dashboard-client';
 import PayoutDispatchPanel from './payout-dispatch-panel';
 
+export const dynamic = 'force-dynamic';
+
 export default async function VendorDashboardPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -23,6 +25,7 @@ export default async function VendorDashboardPage() {
     redirect('/vendor/apply');
   }
 
+  // Strictly select ONLY non-PII fulfillment & payout fields for the vendor
   const [{ data: items }, { data: rawOrders }] = await Promise.all([
     supabase
       .from('marketplace_items')
@@ -34,11 +37,7 @@ export default async function VendorDashboardPage() {
       .select(`
         id,
         order_reference,
-        customer_name,
-        customer_phone,
         sewing_style_name_at_order,
-        yards,
-        recipient_category,
         customer_measurements,
         fabric_amount_ngn,
         payment_status,
@@ -46,17 +45,10 @@ export default async function VendorDashboardPage() {
         fabric_handover_token,
         fabric_handover_status,
         dealer_payout_status,
-        child_shop_id,
-        created_at,
-        child_shops:child_shop_id (
-          id,
-          name,
-          location,
-          phone
-        )
+        created_at
       `)
       .eq('vendor_id', vendor.id)
-      .in('payment_status', ['paid', '100%_FULLY_PAID', '50%_DEPOSIT_PAID'])
+      .neq('payment_status', 'cancelled')
       .order('created_at', { ascending: false }),
   ]);
 
@@ -73,12 +65,19 @@ export default async function VendorDashboardPage() {
       (meas.fabric_code && itemByCode.get(String(meas.fabric_code).toLowerCase())) ||
       null;
 
-    const shop = Array.isArray(ord.child_shops) ? ord.child_shops[0] : ord.child_shops;
-
     return {
-      ...ord,
-      yards_resolved: ord.yards ?? meas.yards_ordered ?? null,
-      recipient_resolved: ord.recipient_category ?? meas.recipient_category ?? null,
+      id: ord.id,
+      order_reference: ord.order_reference,
+      sewing_style_name_at_order: ord.sewing_style_name_at_order,
+      yards_resolved: meas.yards_ordered ?? null,
+      recipient_resolved: meas.recipient_category ?? null,
+      fabric_amount_ngn: ord.fabric_amount_ngn,
+      payment_status: ord.payment_status,
+      fabric_handover_pin: ord.fabric_handover_pin,
+      fabric_handover_token: ord.fabric_handover_token,
+      fabric_handover_status: ord.fabric_handover_status,
+      dealer_payout_status: ord.dealer_payout_status,
+      created_at: ord.created_at,
       fabric_item: matchedItem
         ? {
             id: matchedItem.id,
@@ -96,14 +95,6 @@ export default async function VendorDashboardPage() {
             category: '',
             image_url: null,
             price_ngn: null,
-          }
-        : null,
-      destination_shop: shop
-        ? {
-            id: shop.id,
-            name: shop.name,
-            location: shop.location,
-            phone: shop.phone,
           }
         : null,
     };
