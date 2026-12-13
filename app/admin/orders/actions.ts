@@ -419,6 +419,7 @@ export async function sendCustomQuoteAction(
   }
 
   revalidatePath('/admin/orders');
+  revalidatePath('/admin/support');
   revalidatePath('/track');
   return { success: true, combinedTotal, baseCharges };
 }

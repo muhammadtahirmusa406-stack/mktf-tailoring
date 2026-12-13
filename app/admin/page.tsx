@@ -31,11 +31,14 @@ export default async function AdminDashboardPage() {
     { data: ordersData },
     { data: shopsData },
   ] = await Promise.all([
-    supabase.from('orders').select('id, order_reference, customer_name, total_price, amount_paid, payment_status, status, child_shop_id, created_at').order('created_at', { ascending: false }),
+    supabase.from('orders').select('id, order_reference, customer_name, is_custom_design, total_price, amount_paid, payment_status, status, child_shop_id, created_at').order('created_at', { ascending: false }),
     supabase.from('child_shops').select('*').order('created_at', { ascending: false }),
   ]);
 
-  const orders = ordersData || [];
+  const orders = (ordersData || []).filter((o: any) => {
+    if (!o.is_custom_design) return true;
+    return Number(o.amount_paid || 0) > 0 || ['paid', '100%_FULLY_PAID', '80%_DEPOSIT_PAID', '50%_DEPOSIT_PAID'].includes(o.payment_status || '');
+  });
   const shops = shopsData || [];
 
   // Financial & Operational Metrics

@@ -85,7 +85,7 @@ function LoginForm() {
       const res = await loginWorkshopUserAction(email, password);
       if (!res.success) {
         setError(res.error || 'Invalid login credentials.');
-        setShowRegisterChoice(Boolean(res.unregistered));
+        setShowRegisterChoice(Boolean((res as any).unregistered));
         setLoading(false);
         return;
       }

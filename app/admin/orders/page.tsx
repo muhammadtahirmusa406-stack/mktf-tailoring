@@ -16,7 +16,11 @@ export default async function AdminOrdersPage() {
       supabase.from('child_shops').select('id, name, location').order('name', { ascending: true })
     ]);
 
-          const rawOrders = ordersRes.data || [];
+          const rawOrders = (ordersRes.data || []).filter((o: any) => {
+        if (!o.is_custom_design) return true;
+        const paid = Number(o.amount_paid || 0) > 0 || ['paid', '100%_FULLY_PAID', '80%_DEPOSIT_PAID', '50%_DEPOSIT_PAID'].includes(o.payment_status || '');
+        return paid;
+      });
       shops = shopsRes.data || [];
 
       // Fallback hydration for legacy orders without direct image snapshots

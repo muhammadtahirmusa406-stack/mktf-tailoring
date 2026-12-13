@@ -303,13 +303,13 @@ export default function Navbar({ role }: { role?: string }) {
   const primaryTopLinks = [
     { href: '/admin', label: 'Dashboard', Icon: LayoutDashboard },
     { href: '/admin/orders', label: 'Workshop Orders', Icon: Package },
-    { href: '/admin/support', label: 'Support Inbox', Icon: MessageSquare },
+    { href: '/admin/support', label: 'Support & Negotiations', Icon: MessageSquare },
   ];
 
   const sideRailLinks = [
     { href: '/admin', label: 'Dashboard', Icon: LayoutDashboard },
     { href: '/admin/orders', label: 'Workshop Orders', Icon: Package },
-    { href: '/admin/support', label: 'Support Inbox', Icon: MessageSquare },
+    { href: '/admin/support', label: 'Support & Negotiations', Icon: MessageSquare },
     { href: '/admin/school-projects', label: 'School Projects', Icon: GraduationCap },
     { href: '/admin/shops', label: 'Child Shops', Icon: Store },
     { href: '/admin/catalog', label: 'Catalog', Icon: Palette },

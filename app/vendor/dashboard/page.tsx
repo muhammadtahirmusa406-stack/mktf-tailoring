@@ -40,6 +40,8 @@ export default async function VendorDashboardPage() {
         sewing_style_name_at_order,
         customer_measurements,
         fabric_amount_ngn,
+        is_custom_design,
+        amount_paid,
         payment_status,
         fabric_handover_pin,
         fabric_handover_token,
@@ -58,7 +60,11 @@ export default async function VendorDashboardPage() {
     itemList.map((i) => [(i.item_code || '').toLowerCase(), i])
   );
 
-  const enrichedOrders = (rawOrders || []).map((ord: any) => {
+  const confirmedVendorOrders = (rawOrders || []).filter((ord: any) => {
+    if (!ord.is_custom_design) return true;
+    return Number(ord.amount_paid || 0) > 0 || ['paid', '100%_FULLY_PAID', '80%_DEPOSIT_PAID', '50%_DEPOSIT_PAID'].includes(ord.payment_status || '');
+  });
+  const enrichedOrders = confirmedVendorOrders.map((ord: any) => {
     const meas = ord.customer_measurements || {};
     const matchedItem =
       (meas.fabric_item_id && itemById.get(meas.fabric_item_id)) ||
