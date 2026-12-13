@@ -28,6 +28,22 @@ export default function Navbar({ role }: { role?: string }) {
   const router = useRouter();
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const [adminMobileMenuOpen, setAdminMobileMenuOpen] = useState(false);
+  const [isPcDevice, setIsPcDevice] = useState(false);
+
+  useEffect(() => {
+    const checkPc = () => {
+      const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(
+        navigator.userAgent || ''
+      );
+      const hasFinePointer =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      setIsPcDevice(!isMobileUa && hasFinePointer && window.innerWidth >= 768);
+    };
+    checkPc();
+    window.addEventListener('resize', checkPc);
+    return () => window.removeEventListener('resize', checkPc);
+  }, []);
   const [shopName, setShopName] = useState<string>('');
   const [authState, setAuthState] = useState<{
     checked: boolean;
@@ -468,11 +484,12 @@ export default function Navbar({ role }: { role?: string }) {
             </span>
           </Link>
 
-          <button
+          {isPcDevice && (
+            <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('mktf:open-keymap'))}
             title="Keyboard Shortcuts (?)"
-            className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c] transition whitespace-nowrap cursor-pointer"
+            className="w-full hidden md:flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c] transition whitespace-nowrap cursor-pointer"
           >
             <Keyboard className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span
@@ -483,6 +500,7 @@ export default function Navbar({ role }: { role?: string }) {
               Keymap &amp; Shortcuts
             </span>
           </button>
+          )}
 
           <button
             type="button"

@@ -136,6 +136,18 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable;
 }
 
+function isDesktopPc(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const isTouchMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(
+    navigator.userAgent || ''
+  );
+  if (isTouchMobileUa) return false;
+  const hasFinePointer =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  return hasFinePointer && window.innerWidth >= 768;
+}
+
 export default function KeyboardAndTouchManager() {
   const pathname = usePathname() || '';
   const router = useRouter();
@@ -250,16 +262,26 @@ export default function KeyboardAndTouchManager() {
     };
   }, [pathname]);
 
-  // 2. Listen for custom open event from Admin Sidebar Rail
+  // 2. Listen for custom open event from Admin Sidebar Rail (PC/Mac only)
   useEffect(() => {
-    const openHandler = () => setIsOpen(true);
+    const openHandler = () => {
+      if (isDesktopPc()) setIsOpen(true);
+    };
+    const resizeHandler = () => {
+      if (!isDesktopPc()) setIsOpen(false);
+    };
     window.addEventListener('mktf:open-keymap', openHandler);
-    return () => window.removeEventListener('mktf:open-keymap', openHandler);
+    window.addEventListener('resize', resizeHandler);
+    return () => {
+      window.removeEventListener('mktf:open-keymap', openHandler);
+      window.removeEventListener('resize', resizeHandler);
+    };
   }, []);
 
-  // 3. Global PC & Mac keyboard shortcuts (conflict-free)
+  // 3. Global PC & Mac keyboard shortcuts (strictly disabled on phones/tablets)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isDesktopPc()) return;
       const typing = isTypingTarget(e.target);
 
       // Esc closes Keymap dialog or any open modal/lightbox
@@ -349,6 +371,8 @@ export default function KeyboardAndTouchManager() {
   const filteredShortcuts = useMemo(() => {
     const q = query.trim().toLowerCase();
     return KEYMAP_ENTRIES.filter((item) => {
+      if (item.category === 'Mobile (Android & iOS)') return false;
+      if (item.platform === 'Mobile') return false;
       const matchesTab = activeTab === 'All' || item.category === activeTab;
       if (!matchesTab) return false;
       if (!q) return true;
@@ -361,7 +385,7 @@ export default function KeyboardAndTouchManager() {
     });
   }, [query, activeTab]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !isDesktopPc()) return null;
 
   const tabs: ShortcutCategory[] = [
     'All',
@@ -369,7 +393,6 @@ export default function KeyboardAndTouchManager() {
     'Vendor',
     'Branch Staff',
     'Master Admin',
-    'Mobile (Android & iOS)',
   ];
 
   return (
@@ -378,7 +401,7 @@ export default function KeyboardAndTouchManager() {
       aria-modal="true"
       aria-labelledby="mktf-keymap-title"
       onClick={() => setIsOpen(false)}
-      className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm hidden md:flex items-center justify-center p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
