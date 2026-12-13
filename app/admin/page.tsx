@@ -54,7 +54,7 @@ export default async function AdminDashboardPage() {
   const completedCount = orders.filter(o => o.status === 'COMPLETED').length;
 
   return (
-    <div className="min-h-screen bg-[#121212] text-slate-100 p-4 sm:p-8 font-sans">
+    <div className="min-h-screen bg-[#121212] text-slate-100 p-4 sm:p-8 sm:pl-20 font-sans">
       <div className="max-w-7xl mx-auto space-y-8">
         
         {/* Top Header */}
@@ -65,26 +65,6 @@ export default async function AdminDashboardPage() {
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#ededed]">Workshop Command Center</h1>
             <p className="text-xs text-neutral-400 mt-1">Multi-branch atelier metrics, order progression & revenue oversight</p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin/school-projects"
-              className="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-neutral-200 border border-neutral-700 text-xs font-medium transition flex items-center gap-1.5"
-            >
-              <span></span> School Contracts
-            </Link>
-            <Link
-              href="/admin/orders"
-              className="px-3.5 py-2 rounded-xl bg-[#181818] hover:bg-[#222222] text-slate-200 border border-neutral-800/80 text-xs font-medium transition"
-            >
-              Manage Orders
-            </Link>
-            <Link
-              href="/order/new"
-              className="px-3.5 py-2 rounded-xl bg-[#ededed] hover:bg-white text-[#121212] font-medium text-xs transition shadow-sm"
-            >
-              + New Intake </Link>
           </div>
         </div>
 

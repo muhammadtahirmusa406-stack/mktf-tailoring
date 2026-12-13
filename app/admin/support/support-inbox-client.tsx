@@ -106,7 +106,7 @@ export default function SupportInboxClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#121212] text-slate-100 py-8 px-4 sm:px-6 font-sans">
+    <div className="min-h-screen bg-[#121212] text-slate-100 py-8 px-4 sm:px-6 sm:pl-20 font-sans">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Top Unified Header + Switcher */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-800/80 pb-5">

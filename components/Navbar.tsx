@@ -19,12 +19,15 @@ import {
   MapPin,
   Sparkles,
   Layers,
+  Menu,
+  X,
 } from 'lucide-react';
 
 export default function Navbar({ role }: { role?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarHovered, setSidebarHovered] = useState(false);
+  const [adminMobileMenuOpen, setAdminMobileMenuOpen] = useState(false);
   const [shopName, setShopName] = useState<string>('');
   const [authState, setAuthState] = useState<{
     checked: boolean;
@@ -295,16 +298,10 @@ export default function Navbar({ role }: { role?: string }) {
     );
   }
 
-  // 3. Master Atelier Hub (Strictly Admin Only — never render as fallback for non-admins)
+  // 3. Master Atelier Hub (Strictly Admin Only — Sidebar Rail on Desktop, Slide-Over Drawer on Mobile)
   if (!isAdmin || !currentPath.startsWith('/admin')) {
     return null;
   }
-
-  const primaryTopLinks = [
-    { href: '/admin', label: 'Dashboard', Icon: LayoutDashboard },
-    { href: '/admin/orders', label: 'Workshop Orders', Icon: Package },
-    { href: '/admin/support', label: 'Support & Negotiations', Icon: MessageSquare },
-  ];
 
   const sideRailLinks = [
     { href: '/admin', label: 'Dashboard', Icon: LayoutDashboard },
@@ -318,7 +315,8 @@ export default function Navbar({ role }: { role?: string }) {
 
   return (
     <>
-      <header className="bg-[#121212] border-b border-neutral-800 text-[#ededed] sticky top-0 z-50">
+      {/* Minimal Brand-Only Top Header (Zero Duplicate Buttons — All Navigation Lives in Sidebar) */}
+      <header className="bg-[#121212]/95 backdrop-blur-md border-b border-neutral-800 text-[#ededed] sticky top-0 z-50 pt-[env(safe-area-inset-top)]">
         <div className="w-full px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/admin" className="flex items-center gap-3 group shrink-0">
             <div className="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center font-semibold text-neutral-950 text-xs tracking-wider shrink-0">
@@ -334,47 +332,87 @@ export default function Navbar({ role }: { role?: string }) {
             </div>
           </Link>
 
-          <nav className="flex items-center gap-1.5 text-xs sm:text-sm font-medium shrink-0">
-            {primaryTopLinks.map(({ href, label, Icon }) => {
-              const isActive =
-                currentPath === href ||
-                (href !== '/admin' && currentPath.startsWith(href));
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-2 ${
-                    isActive
-                      ? 'bg-[#222222] text-[#ededed] border border-neutral-700/80'
-                      : 'text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                  <span className="hidden md:inline">{label}</span>
-                </Link>
-              );
-            })}
-
-            <Link
-              href="/order/new"
-              className="ml-1.5 px-3 py-1.5 rounded-lg bg-[#ededed] hover:bg-white text-[#121212] font-medium transition flex items-center gap-1 whitespace-nowrap text-xs"
-            >
-              <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-              <span>Intake Form</span>
-              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => handleSignOut('/login')}
-              className="ml-1 px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold transition flex items-center gap-1.5 whitespace-nowrap text-xs cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="hidden sm:inline">Sign Out</span>
-            </button>
-          </nav>
+          {/* Mobile Drawer Trigger (Android & Apple iOS/iPadOS) */}
+          <button
+            type="button"
+            onClick={() => setAdminMobileMenuOpen(true)}
+            aria-label="Open admin navigation menu"
+            className="sm:hidden p-2.5 min-w-[44px] min-h-[44px] rounded-xl bg-[#1c1c1c] active:bg-[#282828] border border-neutral-800 text-neutral-200 flex items-center justify-center cursor-pointer"
+          >
+            <Menu className="w-5 h-5" strokeWidth={1.75} />
+          </button>
         </div>
       </header>
+
+      {/* Mobile Slide-Over Sidebar Drawer (Android & Apple Safe-Area Support) */}
+      {adminMobileMenuOpen && (
+        <div className="fixed inset-0 z-50 sm:hidden flex">
+          <div
+            onClick={() => setAdminMobileMenuOpen(false)}
+            className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+          />
+          <aside className="relative z-10 w-72 max-w-[82vw] h-[100dvh] bg-[#141414] border-r border-neutral-800 flex flex-col justify-between pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+            <div className="overflow-y-auto">
+              <div className="h-16 px-4 border-b border-neutral-800 flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                  Master Atelier Menu
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAdminMobileMenuOpen(false)}
+                  aria-label="Close admin menu"
+                  className="p-2 min-w-[40px] min-h-[40px] rounded-lg bg-[#222222] text-neutral-300 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-3 space-y-1">
+                {sideRailLinks.map(({ href, label, Icon }) => {
+                  const isActive =
+                    currentPath === href ||
+                    (href !== '/admin' && currentPath.startsWith(href));
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => setAdminMobileMenuOpen(false)}
+                      className={`flex items-center gap-3 px-3 py-3 min-h-[44px] rounded-xl text-xs font-medium transition ${
+                        isActive
+                          ? 'bg-[#222222] text-[#ededed] border border-neutral-700/80'
+                          : 'text-neutral-300 hover:bg-[#1c1c1c]'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                      <span>{label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="p-3 border-t border-neutral-800 space-y-1">
+              <Link
+                href="/order/new"
+                onClick={() => setAdminMobileMenuOpen(false)}
+                className="flex items-center gap-3 px-3 py-3 min-h-[44px] rounded-xl text-xs font-medium text-neutral-200 hover:bg-[#1c1c1c]"
+              >
+                <Plus className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span>New Intake Form</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => handleSignOut('/login')}
+                className="w-full flex items-center gap-3 px-3 py-3 min-h-[44px] rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* Supabase-Style Collapsible Left Sidebar Rail (Expands on Cursor Hover) */}
       <aside
@@ -394,6 +432,7 @@ export default function Navbar({ role }: { role?: string }) {
               <Link
                 key={href}
                 href={href}
+                title={label}
                 className={`flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
                   isActive
                     ? 'bg-[#222222] text-[#ededed] border border-neutral-700/80'
