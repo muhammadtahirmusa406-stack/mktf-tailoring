@@ -87,6 +87,7 @@ export default function OrderCatalogClient({
   const [selectedFabric, setSelectedFabric] = useState<any>(matchedFabric);
   const [fabricSearch, setFabricSearch] = useState('');
   const [fabricCategory, setFabricCategory] = useState<string>('All');
+  const [bloomSeed, setBloomSeed] = useState<number>(0);
 
   const matchedDesign = preselectedDesignCode
     ? designs.find((d: any) =>
@@ -854,14 +855,28 @@ export default function OrderCatalogClient({
                 if (fabricCategory === 'All' && !fabricSearch.trim()) {
                   const pureCategories = fabricCategories.filter((c) => c !== 'All');
                   return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
+                      <style>{`
+                        .mktf-swatch-stack:hover .mktf-stack-back-1 {
+                          transform: rotate(-8deg) translate(-7px, -4px);
+                        }
+                        .mktf-swatch-stack:hover .mktf-stack-back-2 {
+                          transform: rotate(8deg) translate(7px, -4px);
+                        }
+                        .mktf-swatch-stack:hover .mktf-stack-front {
+                          transform: translateY(-4px) scale(1.02);
+                        }
+                      `}</style>
                       {pureCategories.map((cat) => {
                         const groupItems = filteredFabrics.filter(
                           (f: any) => (f.category || 'Other Fabric').trim() === cat
                         );
                         if (groupItems.length === 0) return null;
-                        const previewItems = groupItems.slice(0, 3);
+
                         const hasMore = groupItems.length > 3;
+                        const previewCards = groupItems.slice(0, 3);
+                        const remainingItems = groupItems.slice(3);
+                        const stackPreview = remainingItems.slice(0, 3);
 
                         return (
                           <section key={cat}>
@@ -890,29 +905,261 @@ export default function OrderCatalogClient({
                                 display: 'grid',
                                 gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`,
                                 gap: isDense ? '10px' : '14px',
+                                alignItems: 'stretch',
                               }}
                             >
-                              {previewItems.map((fab: any) => renderFabricCard(fab))}
-                            </div>
+                              {previewCards.map((fab: any) => (
+                                <div key={fab.id}>{renderFabricCard(fab)}</div>
+                              ))}
 
+                              {/* 4th Slot: Layered Swatch Deck Card next to the 3rd fabric */}
                               {hasMore && (
-                                <div style={{ marginTop: '10px', fontSize: '0.82rem', color: '#64748b' }}>More fabrics available</div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setBloomSeed((s) => s + 1);
+                                    setFabricCategory(cat);
+                                  }}
+                                  className="mktf-swatch-stack"
+                                  style={{
+                                    position: 'relative',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    padding: '14px 12px',
+                                    borderRadius: '14px',
+                                    border: '1.5px dashed #cbd5e1',
+                                    background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
+                                    cursor: 'pointer',
+                                    minHeight: '100%',
+                                    textAlign: 'center',
+                                    transition: 'border-color 200ms ease, box-shadow 200ms ease',
+                                  }}
+                                >
+                                  {/* Fanned / Layered Photo Stack Preview */}
+                                  <div
+                                    style={{
+                                      position: 'relative',
+                                      width: '100%',
+                                      height: isDense ? '125px' : '150px',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      marginTop: '4px',
+                                    }}
+                                  >
+                                    {stackPreview[2]?.image_url && (
+                                      <img
+                                        src={stackPreview[2].image_url}
+                                        alt=""
+                                        aria-hidden="true"
+                                        className="mktf-stack-back-2"
+                                        style={{
+                                          position: 'absolute',
+                                          width: '68%',
+                                          height: '82%',
+                                          objectFit: 'cover',
+                                          borderRadius: '10px',
+                                          border: '2px solid #ffffff',
+                                          boxShadow: '0 4px 10px rgba(15,23,42,0.12)',
+                                          transform: 'rotate(5deg) translate(8px, 2px)',
+                                          transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                                          opacity: 0.85,
+                                        }}
+                                      />
+                                    )}
+                                    {stackPreview[1]?.image_url && (
+                                      <img
+                                        src={stackPreview[1].image_url}
+                                        alt=""
+                                        aria-hidden="true"
+                                        className="mktf-stack-back-1"
+                                        style={{
+                                          position: 'absolute',
+                                          width: '68%',
+                                          height: '82%',
+                                          objectFit: 'cover',
+                                          borderRadius: '10px',
+                                          border: '2px solid #ffffff',
+                                          boxShadow: '0 4px 10px rgba(15,23,42,0.14)',
+                                          transform: 'rotate(-5deg) translate(-8px, 2px)',
+                                          transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                                          opacity: 0.92,
+                                        }}
+                                      />
+                                    )}
+                                    {stackPreview[0]?.image_url ? (
+                                      <img
+                                        src={stackPreview[0].image_url}
+                                        alt={`More ${cat} fabrics`}
+                                        className="mktf-stack-front"
+                                        style={{
+                                          position: 'relative',
+                                          zIndex: 2,
+                                          width: '72%',
+                                          height: '86%',
+                                          objectFit: 'cover',
+                                          borderRadius: '11px',
+                                          border: '2.5px solid #ffffff',
+                                          boxShadow: '0 8px 18px rgba(15,23,42,0.18)',
+                                          transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                                        }}
+                                      />
+                                    ) : null}
+
+                                    {/* Stacked Gallery Icon + Counter Pill */}
+                                    <span
+                                      style={{
+                                        position: 'absolute',
+                                        bottom: '4px',
+                                        zIndex: 3,
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '5px',
+                                        padding: '4px 10px',
+                                        borderRadius: '9999px',
+                                        background: 'rgba(15, 23, 42, 0.92)',
+                                        color: '#fcd34d',
+                                        fontSize: '0.72rem',
+                                        fontWeight: 800,
+                                        boxShadow: '0 4px 12px rgba(15,23,42,0.25)',
+                                      }}
+                                    >
+                                      <svg
+                                        width="13"
+                                        height="13"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.3"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                      >
+                                        <rect x="7" y="7" width="14" height="14" rx="2.5" />
+                                        <path d="M3 15V5a2 2 0 0 1 2-2h10" />
+                                      </svg>
+                                      +{remainingItems.length} More
+                                    </span>
+                                  </div>
+
+                                  <div style={{ marginTop: '10px', width: '100%' }}>
+                                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>
+                                      See All {groupItems.length}
+                                    </div>
+                                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', marginTop: '2px' }}>
+                                      {cat} Swatches &rarr;
+                                    </div>
+                                  </div>
+                                </button>
                               )}
+                            </div>
                           </section>
                         );
                       })}
                     </div>
                   );
                 }
+
                 return (
                   <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`,
-                      gap: isDense ? '10px' : '14px',
-                    }}
+                    key={`${fabricCategory}-${bloomSeed}`}
+                    style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
                   >
-                    {filteredFabrics.map((fab: any) => renderFabricCard(fab))}
+                    <style>{`
+                      @keyframes mktfPetalUnfurlLeft {
+                        0% {
+                          opacity: 0;
+                          transform: translateY(20px) scale(0.76) rotate(-4deg);
+                        }
+                        65% {
+                          opacity: 1;
+                          transform: translateY(-3px) scale(1.025) rotate(0.6deg);
+                        }
+                        100% {
+                          opacity: 1;
+                          transform: translateY(0) scale(1) rotate(0deg);
+                        }
+                      }
+                      @keyframes mktfPetalUnfurlRight {
+                        0% {
+                          opacity: 0;
+                          transform: translateY(20px) scale(0.76) rotate(4deg);
+                        }
+                        65% {
+                          opacity: 1;
+                          transform: translateY(-3px) scale(1.025) rotate(-0.6deg);
+                        }
+                        100% {
+                          opacity: 1;
+                          transform: translateY(0) scale(1) rotate(0deg);
+                        }
+                      }
+                    `}</style>
+
+                    {fabricCategory !== 'All' && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: '10px',
+                          paddingBottom: '10px',
+                          borderBottom: '1px solid #e2e8f0',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                          <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
+                            {fabricCategory}
+                          </h3>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748b' }}>
+                            ({filteredFabrics.length} fabrics)
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setFabricCategory('All')}
+                          style={{
+                            padding: '7px 15px',
+                            borderRadius: '9999px',
+                            border: '1px solid #cbd5e1',
+                            background: '#0f172a',
+                            color: '#ffffff',
+                            fontSize: '0.78rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            boxShadow: '0 2px 6px rgba(15,23,42,0.14)',
+                          }}
+                        >
+                          &larr; Back to All Categories
+                        </button>
+                      </div>
+                    )}
+
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))`,
+                        gap: isDense ? '10px' : '14px',
+                      }}
+                    >
+                      {filteredFabrics.map((fab: any, idx: number) => {
+                        const animName = idx % 2 === 0 ? 'mktfPetalUnfurlLeft' : 'mktfPetalUnfurlRight';
+                        const delayMs = Math.min(idx * 55, 550);
+                        return (
+                          <div
+                            key={fab.id}
+                            style={{
+                              transformOrigin: '50% 85%',
+                              animation: `${animName} 520ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms both`,
+                            }}
+                          >
+                            {renderFabricCard(fab)}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })()
@@ -2239,7 +2486,7 @@ export default function OrderCatalogClient({
               onClick={handleSubmitOrder}
               disabled={submitting || !isYardageValid}
               style={{
-                background: submitting || !isYardageValid ? '#64748b' : '#16a34a',
+                background: submitting || !isYardageValid ? '#64748b' : isCustomDesign ? '#d97706' : '#16a34a',
                 color: '#ffffff',
                 fontWeight: 800,
                 fontSize: '0.98rem',
@@ -2250,10 +2497,16 @@ export default function OrderCatalogClient({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                boxShadow: '0 4px 12px rgba(22, 163, 74, 0.25)',
+                boxShadow: isCustomDesign ? '0 4px 12px rgba(217, 119, 6, 0.25)' : '0 4px 12px rgba(22, 163, 74, 0.25)',
               }}
             >
-              💳 {submitting ? (isCustomDesign ? 'Submitting Quote Request...' : 'Preparing Settlement...') : isCustomDesign ? 'Submit Custom Design for Quote →' : `Book & Settle ₦${payableToday.toLocaleString()} →`}
+              {submitting
+                ? isCustomDesign
+                  ? 'Submitting Design for Quote...'
+                  : 'Preparing Settlement...'
+                : isCustomDesign
+                ? 'Submit Design for Price Quote →'
+                : `💳 Book & Settle ₦${payableToday.toLocaleString()} →`}
             </button>
           </div>
         </section>
