@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getGridDensity } from '@/lib/ui/grid-density';
 import {
@@ -35,7 +34,23 @@ type Item = {
 };
 
 const FABRIC_CATEGORIES = ['Atiku', 'Cashmere', 'Senator', 'Lace', 'Shadda / Bazin', 'Ankara', 'Silk / Wool', 'Other Fabric'];
-const DESIGN_CATEGORIES = ['Kaftan', 'Agbada', 'Babban Riga', 'Senator Wear', 'Two-Piece', 'Embroidery Pattern', 'Other Design'];
+const DESIGN_CATEGORIES = [
+  'Kaftan Embroidery',
+  'Babban Riga Motif',
+  'Agbada Royal Set',
+  'Senator Chest & Neck',
+  'Two-Piece Pattern',
+  'Hausa Cap (Hula)',
+  'Other Design',
+];
+const GARMENT_OPTIONS = ['Kaftan', 'Babban Riga', 'Agbada', 'Senator', 'Two-Piece', 'Kids Wear'];
+const STITCH_STYLES = [
+  'Heavy Gold Tinko',
+  'Computerized Silk Stitch',
+  'Hand-Woven Zaria',
+  'Minimalist Tone-on-Tone',
+  'Silver & Royal Thread',
+];
 
 export default function VendorDashboardClient({ vendor, items: initialItems }: { vendor: Vendor; items: Item[] }) {
   const isFabric = vendor.partner_type === 'fabric_dealer';
@@ -51,6 +66,12 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
   const [selectedCategory, setSelectedCategory] = useState<string>(categories[0] || '');
   const [customCategory, setCustomCategory] = useState<string>('');
   const isOtherCategory = selectedCategory === 'Other Fabric' || selectedCategory === 'Other Design';
+
+  // Design-specific upload metadata state
+  const [selectedGarments, setSelectedGarments] = useState<string[]>(['Kaftan']);
+  const [stitchStyle, setStitchStyle] = useState<string>(STITCH_STYLES[0]);
+  const [turnaroundDays, setTurnaroundDays] = useState<string>('3');
+
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -81,6 +102,16 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
   const allVisibleSelected =
     visibleItems.length > 0 && visibleItems.every((i) => selectedIds.includes(i.id));
+
+  function toggleGarment(garment: string) {
+    setSelectedGarments((prev) =>
+      prev.includes(garment)
+        ? prev.length > 1
+          ? prev.filter((g) => g !== garment)
+          : prev
+        : [...prev, garment]
+    );
+  }
 
   function toggleSelect(id: string) {
     setSelectedIds((prev) => {
@@ -188,6 +219,13 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
       }
       formData.set('category', cleanedCustom);
     }
+
+    if (!isFabric) {
+      formData.set('compatible_garments', selectedGarments.join(', '));
+      formData.set('stitch_style', stitchStyle);
+      formData.set('turnaround_days', turnaroundDays);
+    }
+
     const res = await uploadMarketplaceItemAction(formData);
     setUploading(false);
 
@@ -200,6 +238,10 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
     setSelectedCount(0);
     setSelectedCategory(categories[0] || '');
     setCustomCategory('');
+    setSelectedGarments(['Kaftan']);
+    setStitchStyle(STITCH_STYLES[0]);
+    setTurnaroundDays('3');
+
     const codes = res.itemCodes || [];
     const rangeLabel =
       codes.length > 1
@@ -208,7 +250,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
     setMessage({
       type: 'ok',
-      text: `Published ${res.uploadedCount || 1} photo${(res.uploadedCount || 1) === 1 ? '' : 's'} to MKTF Catalogue (${rangeLabel})!`,
+      text: `Published ${res.uploadedCount || 1} ${isFabric ? 'fabric photo' : 'design'}${(res.uploadedCount || 1) === 1 ? '' : 's'} to MKTF Catalogue (${rangeLabel})!`,
     });
     router.refresh();
   }
@@ -230,52 +272,6 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
 
   return (
     <div className="min-h-screen bg-[#121212] text-white pb-24">
-      {/* Clean Vendor-Only Top Navbar */}
-      <header className="sticky top-0 z-40 bg-[#121212]/95 backdrop-blur border-b border-neutral-800/80">
-        <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            {logoUrl ? (
-              <img
-                src={logoUrl}
-                alt={vendor.business_name}
-                className="w-9 h-9 rounded-xl object-cover border border-neutral-700 bg-[#181818] shrink-0"
-              />
-            ) : (
-              <div className="w-9 h-9 rounded-xl bg-[#ededed] text-[#121212] font-semibold tracking-tight text-xs flex items-center justify-center shrink-0">
-                {initials || 'MK'}
-              </div>
-            )}
-            <div className="truncate">
-              <div className="text-sm font-semibold tracking-tight text-white truncate">{vendor.business_name}</div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                MKTF {isFabric ? 'Fabric Dealer' : 'Design Creator'} Portal
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <Link
-              href="/order/new"
-              className="px-3.5 py-2 rounded-xl bg-[#ededed] hover:bg-white text-xs font-medium text-[#121212] transition"
-            >
-              Place Order →
-            </Link>
-            <Link
-              href="/catalogue"
-              className="px-3.5 py-2 rounded-xl bg-[#222222] hover:bg-[#2c2c2c] text-xs font-bold text-white transition"
-            >
-              Public Catalogue →
-            </Link>
-            <Link
-              href="/auth/signout?next=/login"
-              className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs font-bold text-rose-300 transition"
-            >
-              Sign Out
-            </Link>
-          </div>
-        </div>
-      </header>
-
       <div className="max-w-6xl mx-auto p-4 md:p-8 space-y-8">
         {/* Brand Identity & Logo Card */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 bg-[#181818] border border-neutral-800/80 rounded-2xl p-6">
@@ -344,11 +340,20 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
             {/* Bulk / Single Upload Form */}
             <div className="lg:col-span-1 bg-[#181818] border border-neutral-800/80 rounded-2xl p-6 h-fit">
               <h2 className="text-lg font-semibold tracking-tight mb-1">
-                {isFabric ? 'Bulk / Single Fabric Uploader' : 'Bulk / Single Design Uploader'}
+                {isFabric ? 'Bulk / Single Fabric Uploader' : 'Embroidery & Design Uploader'}
               </h2>
               <p className="text-xs text-neutral-400 mb-5">
-                Enter the full name once and select one or multiple photos. Each photo shows that name below it and automatically receives its own{' '}
-                <span className="font-mono text-neutral-400">{isFabric ? 'FAB-XXXX' : 'DSN-XXXX'}</span> code.
+                {isFabric ? (
+                  <>
+                    Enter the full name once and select one or multiple photos. Each photo shows that name below it and automatically receives its own{' '}
+                    <span className="font-mono text-neutral-400">FAB-XXXX</span> code.
+                  </>
+                ) : (
+                  <>
+                    Publish embroidery patterns, chest motifs, or full royal cuts. Each uploaded artwork receives its own{' '}
+                    <span className="font-mono text-amber-300">DSN-XXXX</span> code and earns automatic royalties per order.
+                  </>
+                )}
               </p>
 
               {message && (
@@ -364,18 +369,20 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
               <form onSubmit={handleUpload} className="space-y-4">
                 <div>
                   <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
-                    {isFabric ? 'Full Fabric Name (Applies to All Selected Photos)' : 'Full Design Name (Applies to All Selected Photos)'}
+                    {isFabric ? 'Full Fabric Name (Applies to All Selected Photos)' : 'Design / Pattern Title'}
                   </label>
                   <input
                     name="title"
                     required
-                    placeholder={isFabric ? 'e.g. Super 180s Italian Cashmere' : 'e.g. Royal Zaria Kaftan Cut'}
+                    placeholder={isFabric ? 'e.g. Super 180s Italian Cashmere' : 'e.g. Zaria Imperial Chest & Neck Tinko'}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-sm focus:outline-none focus:border-neutral-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">Category</label>
+                  <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
+                    {isFabric ? 'Fabric Category' : 'Design Style Category'}
+                  </label>
                   <select
                     name="category"
                     required
@@ -403,16 +410,78 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                         required
                         value={customCategory}
                         onChange={(e) => setCustomCategory(e.target.value)}
-                        placeholder={isFabric ? 'e.g. Brocade, Velvet, Kampala, Swiss Voile...' : 'e.g. Jalabiya, Safari Suit, Hausa Cap...'}
+                        placeholder={isFabric ? 'e.g. Brocade, Velvet, Kampala, Swiss Voile...' : 'e.g. Jalabiya Motif, Royal Cape, Sleeve Trim...'}
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-neutral-600 text-white text-sm focus:outline-none focus:border-neutral-500"
                       />
                     </div>
                   )}
                 </div>
 
+                {/* Design-Creator Specific Specs */}
+                {!isFabric && (
+                  <>
+                    <div>
+                      <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1.5">
+                        Compatible Garments
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {GARMENT_OPTIONS.map((garment) => {
+                          const active = selectedGarments.includes(garment);
+                          return (
+                            <button
+                              key={garment}
+                              type="button"
+                              onClick={() => toggleGarment(garment)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition border cursor-pointer ${
+                                active
+                                  ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                                  : 'bg-[#121212] border-neutral-800 text-neutral-400 hover:text-neutral-200'
+                              }`}
+                            >
+                              {active ? '✓ ' : ''}{garment}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
+                          Stitch / Thread Style
+                        </label>
+                        <select
+                          value={stitchStyle}
+                          onChange={(e) => setStitchStyle(e.target.value)}
+                          className="w-full px-3 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-xs focus:outline-none focus:border-neutral-500"
+                        >
+                          {STITCH_STYLES.map((st) => (
+                            <option key={st} value={st}>{st}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
+                          Est. Stitch Days
+                        </label>
+                        <select
+                          value={turnaroundDays}
+                          onChange={(e) => setTurnaroundDays(e.target.value)}
+                          className="w-full px-3 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-xs focus:outline-none focus:border-neutral-500"
+                        >
+                          {['1', '2', '3', '4', '5', '7'].map((d) => (
+                            <option key={d} value={d}>{d} Day{d === '1' ? '' : 's'}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </>
+                )}
+
                 <div>
                   <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
-                    {isFabric ? 'Price per Yard (₦)' : 'Design Price (₦)'}
+                    {isFabric ? 'Price per Yard (₦)' : 'Design License / Embroidery Fee (₦)'}
                   </label>
                   <input
                     name="price_ngn"
@@ -420,14 +489,14 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                     min="500"
                     step="500"
                     required
-                    placeholder="e.g. 4500"
+                    placeholder={isFabric ? 'e.g. 4500' : 'e.g. 12000'}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-sm focus:outline-none focus:border-neutral-500"
                   />
                 </div>
 
                 <div>
                   <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
-                    Select Photos (Multiple Allowed)
+                    {isFabric ? 'Select Fabric Photos (Multiple Allowed)' : 'Upload Design Artwork / Sample Photos'}
                   </label>
                   <input
                     name="images"
@@ -440,17 +509,23 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                   />
                   {selectedCount > 0 && (
                     <p className="text-[11px] text-neutral-200 font-semibold mt-1.5">
-                      {selectedCount} photo{selectedCount === 1 ? '' : 's'} ready — each will get its own {isFabric ? 'FAB' : 'DSN'} code.
+                      {selectedCount} photo{selectedCount === 1 ? '' : 's'} ready • each will get its own {isFabric ? 'FAB' : 'DSN'} code.
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">Short Note (Optional)</label>
+                  <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
+                    {isFabric ? 'Short Note (Optional)' : 'Tailor & Embroidery Placement Notes (Optional)'}
+                  </label>
                   <textarea
                     name="description"
                     rows={2}
-                    placeholder="Quality notes, texture, or recommended yards..."
+                    placeholder={
+                      isFabric
+                        ? 'Quality notes, texture, or recommended yards...'
+                        : 'Thread color codes, chest width placement, collar trim notes...'
+                    }
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-neutral-800/80 text-white text-sm focus:outline-none focus:border-neutral-500"
                   />
                 </div>
@@ -461,10 +536,12 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                   className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-semibold tracking-tight text-sm transition disabled:opacity-50"
                 >
                   {uploading
-                    ? `Uploading ${selectedCount || ''} Photo${selectedCount === 1 ? '' : 's'}...`
+                    ? `Uploading ${selectedCount || ''} ${isFabric ? 'Photo' : 'Design'}${selectedCount === 1 ? '' : 's'}...`
                     : selectedCount > 1
-                    ? `Upload Batch of ${selectedCount} Photos →`
-                    : 'Publish to Catalogue →'}
+                    ? `Upload Batch of ${selectedCount} ${isFabric ? 'Photos' : 'Designs'} →`
+                    : isFabric
+                    ? 'Publish Fabric to Catalogue →'
+                    : 'Publish Design to Catalogue →'}
                 </button>
               </form>
             </div>
@@ -473,9 +550,11 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
             <div className="lg:col-span-2 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-semibold tracking-tight">Your Catalogue Items ({visibleItems.length})</h2>
+                  <h2 className="text-lg font-semibold tracking-tight">
+                    {isFabric ? 'Your Fabric Catalogue' : 'Your Design Catalogue'} ({visibleItems.length})
+                  </h2>
                   <p className="text-[11px] text-neutral-400">
-                    Tip: Long-press on phone or click &ldquo;Select Multiple&rdquo; on PC to bulk mark sold out or delete.
+                    Tip: Long-press on phone or click &ldquo;Select Multiple&rdquo; on PC to bulk {isFabric ? 'mark sold out' : 'pause'} or delete.
                   </p>
                 </div>
 
@@ -564,7 +643,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                         <div className="relative bg-[#121212]" style={{ height: density.imageHeight }}>
                           <img src={item.image_url} alt={item.title} loading="lazy" className="w-full h-full object-cover" />
 
-                          {/* Selection Checkbox (always clickable on PC, auto-shown in selectionMode) */}
+                          {/* Selection Checkbox */}
                           <button
                             type="button"
                             aria-label={`Select ${item.item_code}`}
@@ -583,13 +662,19 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                             ✓
                           </button>
 
-                          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#121212]/90 border border-neutral-700 text-neutral-200 font-mono text-xs font-semibold tracking-tight tracking-wider">
+                          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#121212]/90 border border-neutral-700 text-neutral-200 font-mono text-xs font-semibold tracking-wider">
                             {item.item_code}
                           </span>
                           <span className={`absolute top-3 right-3 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
                             item.is_available ? 'bg-emerald-500 text-neutral-950' : 'bg-rose-500 text-white'
                           }`}>
-                            {item.is_available ? 'In Stock' : 'Sold Out'}
+                            {item.is_available
+                              ? isFabric
+                                ? 'In Stock'
+                                : 'Available'
+                              : isFabric
+                              ? 'Sold Out'
+                              : 'Paused'}
                           </span>
                         </div>
                         <div className="p-4 flex-1 flex flex-col justify-between gap-3">
@@ -597,8 +682,16 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                             <div className="text-[11px] text-neutral-400 font-bold uppercase">{item.category}</div>
                             <h3 className="font-bold text-white text-base">{item.title}</h3>
                             <div className="text-lg font-semibold tracking-tight text-[#ededed] mt-1">
-                              ₦{item.price_ngn.toLocaleString()} <span className="text-xs font-normal text-neutral-400">/ {item.unit_label.replace('per ', '')}</span>
+                              ₦{item.price_ngn.toLocaleString()}{' '}
+                              <span className="text-xs font-normal text-neutral-400">
+                                / {item.unit_label.replace('per ', '')}
+                              </span>
                             </div>
+                            {!isFabric && item.description && (
+                              <p className="text-[11px] text-amber-300/90 mt-1.5 line-clamp-2 leading-relaxed">
+                                {item.description}
+                              </p>
+                            )}
                           </div>
                           {!selectionMode && (
                             <div className="flex items-center gap-2 pt-2 border-t border-neutral-800/80">
@@ -611,7 +704,13 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
                                 }}
                                 className="flex-1 py-2 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] text-xs font-bold text-white transition"
                               >
-                                {item.is_available ? 'Mark Sold Out' : 'Mark In Stock'}
+                                {item.is_available
+                                  ? isFabric
+                                    ? 'Mark Sold Out'
+                                    : 'Pause Design'
+                                  : isFabric
+                                  ? 'Mark In Stock'
+                                  : 'Activate Design'}
                               </button>
                               <button
                                 type="button"
@@ -660,7 +759,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
               onClick={() => handleBulkAvailability(false)}
               className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-neutral-700 text-neutral-200 text-xs font-bold transition disabled:opacity-50"
             >
-              {bulkBusy ? 'Updating...' : 'Mark Sold Out'}
+              {bulkBusy ? 'Updating...' : isFabric ? 'Mark Sold Out' : 'Pause Selected'}
             </button>
             <button
               type="button"
@@ -668,7 +767,7 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
               onClick={() => handleBulkAvailability(true)}
               className="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-xs font-bold transition disabled:opacity-50"
             >
-              Mark In Stock
+              {isFabric ? 'Mark In Stock' : 'Activate Selected'}
             </button>
             <button
               type="button"

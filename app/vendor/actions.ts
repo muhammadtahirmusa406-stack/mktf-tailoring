@@ -64,8 +64,22 @@ export async function uploadMarketplaceItemAction(
 
   const title = (formData.get('title') as string)?.trim();
   const category = (formData.get('category') as string)?.trim();
-  const description = (formData.get('description') as string)?.trim() || '';
+  const rawDescription = (formData.get('description') as string)?.trim() || '';
   const priceRaw = parseInt((formData.get('price_ngn') as string) || '0', 10);
+
+  const compatibleGarments = (formData.get('compatible_garments') as string)?.trim() || '';
+  const stitchStyle = (formData.get('stitch_style') as string)?.trim() || '';
+  const turnaroundDays = (formData.get('turnaround_days') as string)?.trim() || '';
+
+  const designSpecs: string[] = [];
+  if (compatibleGarments) designSpecs.push(`Garments: ${compatibleGarments}`);
+  if (stitchStyle) designSpecs.push(`Stitch: ${stitchStyle}`);
+  if (turnaroundDays) designSpecs.push(`Turnaround: ${turnaroundDays} day${turnaroundDays === '1' ? '' : 's'}`);
+
+  const description =
+    vendor.partner_type === 'design_creator' && designSpecs.length > 0
+      ? [designSpecs.join(' • '), rawDescription].filter(Boolean).join(' — ')
+      : rawDescription;
 
   const rawFiles = formData.getAll('images') as File[];
   const files = rawFiles.filter((f) => f && typeof f === 'object' && f.size > 0);

@@ -92,6 +92,7 @@ export default function VendorShellClient({
     (o: any) => o.fabric_handover_status !== 'confirmed'
   ).length;
 
+  const isDesignCreator = vendor?.partner_type === 'design_creator';
   const isBankVerified = Boolean(vendor?.paystack_recipient_code);
 
   const handleSignOut = async () => {
@@ -128,8 +129,8 @@ export default function VendorShellClient({
     },
     {
       id: 'dispatch',
-      label: 'Fabric Orders & Dispatch',
-      shortLabel: 'Dispatch',
+      label: isDesignCreator ? 'Design Orders & Royalties' : 'Fabric Orders & Dispatch',
+      shortLabel: isDesignCreator ? 'Royalties' : 'Dispatch',
       shortcutNum: '2',
       Icon: Package,
       badge: pendingDispatchCount,
