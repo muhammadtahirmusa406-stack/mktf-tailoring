@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
+import { useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import { 
   deleteDesignAction, 
   deleteSewingStyleAction, 
@@ -34,6 +35,7 @@ interface Props {
 
 export default function AdminGalleryClient({ initialStyles = [], initialDesigns = [] }: Props) {
   const [activeTab, setActiveTab] = useState<'all' | 'styles' | 'designs'>('all');
+  useMobileBackState(activeTab, setActiveTab, 'all', 'admin-gallery-tab');
   const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
   const [selectedDesigns, setSelectedDesigns] = useState<string[]>([]);
   const [isPending, startTransition] = useTransition();

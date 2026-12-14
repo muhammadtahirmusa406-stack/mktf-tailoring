@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useMobileBackOverlay, useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import Link from 'next/link';
 import { updateOrderStatusAction } from '@/app/admin/orders/actions';
 import { logoutStaffAction } from '../actions';
@@ -17,6 +18,8 @@ export default function BranchFloorClient({
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState('ALL');
   const [lightboxImg, setLightboxImg] = useState<{ src: string; title: string } | null>(null);
+  useMobileBackOverlay(Boolean(lightboxImg), () => setLightboxImg(null), 'branch-floor-lightbox');
+  useMobileBackState(activeFilter, setActiveFilter, 'ALL', 'branch-floor-filter');
 
   const ACTIVE_STAGES = ['CUTTING', 'EMBROIDERY', 'SEWING', 'READY FOR PICKUP'];
   const STAGES = ['CUTTING', 'EMBROIDERY', 'SEWING', 'READY FOR PICKUP', 'COMPLETED'];

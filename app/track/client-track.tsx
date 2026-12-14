@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useMobileBackOverlay } from '@/hooks/use-mobile-back-nav';
 import { QRCodeSVG } from 'qrcode.react';
 import Link from 'next/link';
 import ImageLightboxModal from '@/components/ui/image-lightbox-modal';
@@ -33,6 +34,9 @@ export default function TrackOrderPageClient({
   const [trackingUrl, setTrackingUrl] = useState('');
   const [lightboxImg, setLightboxImg] = useState<{ src: string; title: string } | null>(null);
   const [settleModalOpen, setSettleModalOpen] = useState(false);
+
+  useMobileBackOverlay(Boolean(lightboxImg), () => setLightboxImg(null), 'track-lightbox');
+  useMobileBackOverlay(settleModalOpen, () => setSettleModalOpen(false), 'track-settle-modal');
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);

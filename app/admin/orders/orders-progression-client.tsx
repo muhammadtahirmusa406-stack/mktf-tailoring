@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useMobileBackOverlay, useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import Link from 'next/link';
 import { updateOrderStatusAction, confirmFinalPaymentAction, assignOrderToShopAction, bulkAdvanceOrdersAction , sendCustomQuoteAction } from './actions';
+import { confirmFabricHandoverAction } from '@/app/shop/dashboard/actions';
 import ImageLightboxModal from '@/components/ui/image-lightbox-modal';
 
 const STAGES = ['CUTTING', 'EMBROIDERY', 'SEWING', 'READY FOR PICKUP', 'COMPLETED'];
@@ -19,7 +21,107 @@ export default function OrdersProgressionClient({
   const [historySearch, setHistorySearch] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [lightboxImg, setLightboxImg] = useState<{ src: string; title: string } | null>(null);
+  useMobileBackOverlay(Boolean(lightboxImg), () => setLightboxImg(null), 'admin-orders-lightbox');
+  useMobileBackState(activeFilter, setActiveFilter, 'ACTIVE', 'admin-orders-filter');
   const [expandedChatIds, setExpandedChatIds] = useState<Record<string, boolean>>({});
+  const [handoverPinInputs, setHandoverPinInputs] = useState<Record<string, string>>({});
+  const [handoverBusyId, setHandoverBusyId] = useState<string | null>(null);
+  const [scanningOrderId, setScanningOrderId] = useState<string | null>(null);
+  const qrVideoRef = React.useRef<HTMLVideoElement | null>(null);
+  const qrStreamRef = React.useRef<MediaStream | null>(null);
+  const qrRafRef = React.useRef<number | null>(null);
+
+  const stopHandoverScanner = () => {
+    if (qrRafRef.current) cancelAnimationFrame(qrRafRef.current);
+    qrRafRef.current = null;
+    if (qrStreamRef.current) {
+      qrStreamRef.current.getTracks().forEach((t) => t.stop());
+      qrStreamRef.current = null;
+    }
+    setScanningOrderId(null);
+  };
+
+  React.useEffect(() => {
+    return () => stopHandoverScanner();
+  }, []);
+
+  const handleConfirmFabricHandover = async (ord: any, rawPayload: string) => {
+    const cleanPayload = (rawPayload || '').trim();
+    if (!cleanPayload) {
+      alert('Enter the 4-digit handover PIN or scan the vendor QR tag.');
+      return;
+    }
+    setHandoverBusyId(ord.id);
+    const res = await confirmFabricHandoverAction({
+      orderId: ord.id,
+      pinOrQrPayload: cleanPayload,
+    });
+    setHandoverBusyId(null);
+
+    if (!res.success) {
+      alert(res.error || 'Invalid PIN or QR tag.');
+      return;
+    }
+
+    setHandoverPinInputs((prev) => ({ ...prev, [ord.id]: '' }));
+    setOrders((prev) =>
+      prev.map((item) =>
+        item.id === ord.id
+          ? {
+              ...item,
+              fabric_handover_status: 'confirmed',
+              status: item.status === 'NEW' || item.status === 'QUOTE_ACCEPTED' ? 'CUTTING' : item.status,
+              dealer_payout_status: res.payoutTriggered ? 'processing' : item.dealer_payout_status,
+            }
+          : item
+      )
+    );
+    alert(res.message || 'Fabric handover confirmed!');
+  };
+
+  const handleStartOrderQrScan = async (ord: any) => {
+    const BarcodeDetectorCtor = (window as any).BarcodeDetector;
+    if (!BarcodeDetectorCtor) {
+      alert('Live camera QR scanning is not supported in this browser. Enter the 4-digit PIN printed on the vendor dispatch tag.');
+      return;
+    }
+    stopHandoverScanner();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      });
+      qrStreamRef.current = stream;
+      setScanningOrderId(ord.id);
+
+      requestAnimationFrame(() => {
+        if (qrVideoRef.current) {
+          qrVideoRef.current.srcObject = stream;
+          qrVideoRef.current.play().catch(() => {});
+        }
+      });
+
+      const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+      const tick = async () => {
+        if (!qrVideoRef.current || !qrStreamRef.current) return;
+        try {
+          const codes = await detector.detect(qrVideoRef.current);
+          if (codes.length > 0 && codes[0].rawValue) {
+            const raw = String(codes[0].rawValue);
+            stopHandoverScanner();
+            await handleConfirmFabricHandover(ord, raw);
+            return;
+          }
+        } catch {
+          // Ignore single-frame read error
+        }
+        qrRafRef.current = requestAnimationFrame(tick);
+      };
+      qrRafRef.current = requestAnimationFrame(tick);
+    } catch (err: any) {
+      stopHandoverScanner();
+      alert(err?.message || 'Could not access camera. Use the 4-digit PIN instead.');
+    }
+  };
 
   // Multi-selection state
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -379,6 +481,86 @@ export default function OrdersProgressionClient({
                       </div>
                     );
                   })()}
+
+                  {/* Vendor Fabric Handover (4-Digit PIN & Live QR Scanner) */}
+                  {(ord.vendor_id || Number(ord.fabric_amount_ngn || 0) > 0 || ord.fabric_handover_pin) && (
+                    <div className="mt-3 p-3 rounded-xl bg-[#121212] border border-neutral-800 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                          Vendor Fabric Handover
+                        </span>
+                        {ord.fabric_handover_status === 'confirmed' ? (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
+                            ✓ Received at Hub
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">
+                            Awaiting Delivery
+                          </span>
+                        )}
+                      </div>
+
+                      {ord.fabric_handover_status === 'confirmed' ? (
+                        <div className="text-[11px] text-neutral-400 flex items-center justify-between">
+                          <span>Fabric verified in workshop.</span>
+                          {ord.dealer_payout_status && (
+                            <span className="font-mono text-[10px] uppercase text-emerald-400">
+                              Payout: {ord.dealer_payout_status}
+                            </span>
+                          )}
+                        </div>
+                      ) : !['paid', '100%_FULLY_PAID', '80%_DEPOSIT_PAID', '50%_DEPOSIT_PAID'].includes(ord.payment_status || '') ? (
+                        <p className="text-[11px] text-neutral-400">
+                          PIN/QR handover unlocks once customer deposit is verified.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {scanningOrderId === ord.id && (
+                            <div className="rounded-lg overflow-hidden border border-amber-500/40 bg-black">
+                              <video ref={qrVideoRef} playsInline muted className="w-full h-36 object-cover" />
+                              <div className="px-2 py-1 text-[10px] text-center text-amber-300 bg-neutral-950">
+                                Point camera at vendor dispatch tag QR code...
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              value={handoverPinInputs[ord.id] || ''}
+                              onChange={(e) =>
+                                setHandoverPinInputs((prev) => ({
+                                  ...prev,
+                                  [ord.id]: e.target.value.replace(/\D/g, ''),
+                                }))
+                              }
+                              placeholder="4-Digit PIN"
+                              className="w-28 px-2.5 py-1.5 rounded-lg bg-[#181818] border border-neutral-700 text-xs text-white font-mono tracking-widest focus:border-amber-500 focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={handoverBusyId === ord.id}
+                              onClick={() => handleConfirmFabricHandover(ord, handoverPinInputs[ord.id] || '')}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-extrabold text-[11px] transition cursor-pointer disabled:opacity-50"
+                            >
+                              {handoverBusyId === ord.id ? '...' : 'Verify PIN'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                scanningOrderId === ord.id ? stopHandoverScanner() : handleStartOrderQrScan(ord)
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] border border-neutral-700 text-[11px] font-bold text-amber-300 transition cursor-pointer ml-auto"
+                            >
+                              {scanningOrderId === ord.id ? 'Stop Cam' : 'Scan QR'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Branch Assignment Selector */}
                   <div className="mt-3">

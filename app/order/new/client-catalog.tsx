@@ -5,6 +5,7 @@ import Image from 'next/image';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useMobileBackOverlay } from '@/hooks/use-mobile-back-nav';
 import { getGridDensity } from '@/lib/ui/grid-density';
 import { createNewOrderAction, checkReturningCustomerAction, getAtelierSettingsAction, submitOrderWithReceiptAction, submitCustomDesignQuoteAction } from './actions';
 
@@ -188,6 +189,10 @@ export default function OrderCatalogClient({
 
   // Bank Transfer & Receipt Verification States
   const [bankModalOpen, setBankModalOpen] = useState(false);
+
+  useMobileBackOverlay(Boolean(previewItem), () => setPreviewItem(null), 'order-preview-lightbox');
+  useMobileBackOverlay(bankModalOpen, () => setBankModalOpen(false), 'order-bank-modal');
+  useMobileBackOverlay(returningPromptOpen, () => setReturningPromptOpen(false), 'order-returning-prompt');
   const [bankDetails, setBankDetails] = useState({
     bankName: 'OPay',
     accountNumber: '8030635560',

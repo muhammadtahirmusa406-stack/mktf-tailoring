@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useMobileBackOverlay, useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import Link from 'next/link';
 import ImageLightboxModal from '@/components/ui/image-lightbox-modal';
 import { updateShopOrderStatusAction } from './actions';
@@ -20,6 +21,8 @@ export default function ShopFloorClient({ initialOrders, shopName, shopId }: any
   const [orders, setOrders] = useState<any[]>(initialOrders);
   const [filter, setFilter] = useState<string>('ALL');
   const [lightboxImg, setLightboxImg] = useState<{ src: string; title: string } | null>(null);
+  useMobileBackOverlay(Boolean(lightboxImg), () => setLightboxImg(null), 'shop-floor-lightbox');
+  useMobileBackState(filter, setFilter, 'ALL', 'shop-floor-filter');
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
   const stages = ['CUTTING', 'EMBROIDERY', 'SEWING', 'READY FOR PICKUP', 'COMPLETED'];

@@ -176,6 +176,7 @@ export default function KeyboardAndTouchManager() {
       '/admin/school-projects': `${altKey}4`,
       '/admin/shops': `${altKey}5`,
       '/admin/catalog': `${altKey}6`,
+      '/shop/dashboard': `${altKey}7`,
       '/staff/branch-floor': `${altKey}7`,
     };
 

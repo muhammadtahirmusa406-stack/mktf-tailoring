@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useMobileBackOverlay, useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import { createBrowserClient } from '@supabase/ssr';
 import {
   Store,
@@ -32,6 +33,8 @@ export default function VendorShellClient({
   const [activeTab, setActiveTab] = useState<VendorTab>('catalog');
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useMobileBackOverlay(mobileMenuOpen, () => setMobileMenuOpen(false), 'vendor-mobile-drawer');
+  useMobileBackState(activeTab, setActiveTab, 'catalog', 'vendor-tab');
   const [shortcutPrefix, setShortcutPrefix] = useState<string>('');
 
   useEffect(() => {

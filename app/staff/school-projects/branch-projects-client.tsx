@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import Link from 'next/link';
 import { branchCompleteStudentAction } from './actions';
 
@@ -28,6 +29,7 @@ export default function BranchProjectsClient({
 }) {
   const [students, setStudents] = useState<AssignedStudent[]>(initialStudents);
   const [filter, setFilter] = useState<'PENDING' | 'DONE' | 'ALL'>('PENDING');
+  useMobileBackState(filter, setFilter, 'PENDING', 'branch-projects-filter');
   const [cuttingSort, setCuttingSort] = useState<'NONE' | 'RIGA_DESC' | 'WANDO_DESC'>('NONE');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 

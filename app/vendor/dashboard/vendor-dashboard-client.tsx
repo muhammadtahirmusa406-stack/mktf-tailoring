@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useMobileBackOverlay, useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import { getGridDensity } from '@/lib/ui/grid-density';
 import {
   uploadMarketplaceItemAction,
@@ -79,6 +80,8 @@ export default function VendorDashboardClient({ vendor, items: initialItems }: {
   // Bulk selection & category filter state
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [selectionMode, setSelectionMode] = useState(false);
+  useMobileBackState(activeCategory, setActiveCategory, 'All', 'vendor-cat-filter');
+  useMobileBackOverlay(selectionMode, () => { setSelectedIds([]); setSelectionMode(false); }, 'vendor-selection-mode');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
 

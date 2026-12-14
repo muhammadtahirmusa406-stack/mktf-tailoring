@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import { useMobileBackOverlay, useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import Link from 'next/link';
 import {
   addSchoolStudentAction,
@@ -52,6 +53,8 @@ export default function SchoolWorkspaceClient({
 
   // Edit Student Modal State
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  useMobileBackOverlay(Boolean(editingStudent), () => setEditingStudent(null), 'school-edit-modal');
+  useMobileBackState(activeTab, setActiveTab, 'ALL', 'school-workspace-tab');
   const [editName, setEditName] = useState('');
   const [editSets, setEditSets] = useState(1);
   const [editKafada, setEditKafada] = useState('');

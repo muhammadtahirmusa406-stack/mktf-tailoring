@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import Link from 'next/link';
 import { getGridDensity } from '@/lib/ui/grid-density';
 
@@ -20,6 +21,7 @@ type CatalogueItem = {
 
 export default function CatalogueClient({ items, returnDashboardUrl, returnDashboardLabel }: { items: CatalogueItem[]; returnDashboardUrl?: string | null; returnDashboardLabel?: string }) {
   const [tab, setTab] = useState<'all' | 'fabric' | 'design'>('all');
+  useMobileBackState(tab, setTab, 'all', 'catalogue-tab');
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {

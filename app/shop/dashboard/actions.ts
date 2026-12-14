@@ -144,7 +144,7 @@ export async function confirmFabricHandoverAction(params: {
       return { success: false, error: 'Unauthorized: Order is not assigned to your branch.' };
     }
 
-    if (!['paid', '100%_FULLY_PAID', '50%_DEPOSIT_PAID'].includes(order.payment_status)) {
+    if (!['paid', '100%_FULLY_PAID', '80%_DEPOSIT_PAID', '50%_DEPOSIT_PAID'].includes(order.payment_status)) {
       return { success: false, error: 'Customer payment has not been verified yet.' };
     }
 

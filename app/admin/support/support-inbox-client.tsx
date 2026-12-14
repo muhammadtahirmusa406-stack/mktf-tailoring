@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useMobileBackOverlay, useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import { replyToSupportInquiryAction } from './actions';
-import { sendCustomQuoteAction } from '../orders/actions';
+import { sendCustomQuoteAction, acceptCustomerCounterOfferAction } from '../orders/actions';
 
 export default function SupportInboxClient({
   initialInquiries,
@@ -28,6 +29,9 @@ export default function SupportInboxClient({
   const [quoteNotes, setQuoteNotes] = useState<Record<string, string>>({});
   const [sendingQuoteId, setSendingQuoteId] = useState<string | null>(null);
   const [lightboxImg, setLightboxImg] = useState<{ src: string; title: string } | null>(null);
+  useMobileBackOverlay(Boolean(lightboxImg), () => setLightboxImg(null), 'admin-support-lightbox');
+  useMobileBackState(activeSection, setActiveSection, 'negotiations', 'admin-support-section');
+  const [expandedThreads, setExpandedThreads] = useState<Record<string, boolean>>({});
 
   const openSupportCount = inquiries.filter((i) => i.status === 'OPEN').length;
   const actionNeededNegCount = negotiations.filter((n) =>
@@ -55,6 +59,49 @@ export default function SupportInboxClient({
         row.id === item.id ? { ...row, admin_reply: text, status, replied_at: new Date().toISOString() } : row
       )
     );
+  };
+
+  const handleAcceptCustomerOffer = async (ord: any, customerOfferAmt: number) => {
+    const noteVal = (quoteNotes[ord.id] || '').trim();
+    setSendingQuoteId(ord.id);
+    const res = await acceptCustomerCounterOfferAction(ord.id, customerOfferAmt, noteVal);
+    setSendingQuoteId(null);
+
+    if (!res.success) {
+      alert(res.error || 'Failed to accept customer offer.');
+      return;
+    }
+
+    const sewingBase = Number(ord.sewing_charge_at_order ?? ord.sewing_fee ?? 0);
+    const fabricBase = Number(ord.fabric_amount_ngn ?? 0);
+    const newTotal = res.combinedTotal ?? (sewingBase + fabricBase + customerOfferAmt);
+
+    setNegotiations((prev) =>
+      prev.map((item) =>
+        item.id === ord.id
+          ? {
+              ...item,
+              design_price_at_order: customerOfferAmt,
+              embroidery_fee: customerOfferAmt,
+              total_price: newTotal,
+              status: 'QUOTE_ACCEPTED',
+              quote_status: 'ACCEPTED',
+              negotiation_thread: [
+                ...(Array.isArray(item.negotiation_thread) ? item.negotiation_thread : []),
+                {
+                  sender: 'admin',
+                  action: 'quote_accepted',
+                  amount: customerOfferAmt,
+                  message:
+                    noteVal ||
+                    `Accepted customer's design offer of ₦${customerOfferAmt.toLocaleString()} (Combined Total: ₦${newTotal.toLocaleString()}).`,
+                },
+              ],
+            }
+          : item
+      )
+    );
+    setQuoteNotes((prev) => ({ ...prev, [ord.id]: '' }));
   };
 
   const handleSendQuote = async (ord: any) => {
@@ -219,6 +266,13 @@ export default function SupportInboxClient({
                   const combinedTotal = Number(ord.total_price ?? 0);
                   const threadItems = Array.isArray(ord.negotiation_thread) ? ord.negotiation_thread : [];
                   const isAccepted = ord.status === 'QUOTE_ACCEPTED' || ord.quote_status === 'ACCEPTED';
+                  const lastCustomerOfferMsg = [...threadItems]
+                    .reverse()
+                    .find((m: any) => m.sender === 'customer' && Number(m.amount) > 0);
+                  const latestCustomerOffer = lastCustomerOfferMsg ? Number(lastCustomerOfferMsg.amount) : 0;
+                  const canAcceptCustomerOffer =
+                    !isAccepted && ord.status === 'COUNTER_OFFER' && latestCustomerOffer > 0;
+                  const offerCombinedTotal = sewingBase + fabricBase + latestCustomerOffer;
 
                   return (
                     <div
@@ -315,35 +369,82 @@ export default function SupportInboxClient({
                         </span>
                       </div>
 
-                      {/* Negotiation Thread */}
-                      {threadItems.length > 0 && (
-                        <div className="space-y-2 max-h-44 overflow-y-auto p-3 rounded-xl bg-[#121212] border border-neutral-800/90">
-                          {threadItems.map((msg: any, idx: number) => (
-                            <div
-                              key={msg.id || idx}
-                              className={`text-xs p-2.5 rounded-lg ${
-                                msg.sender === 'admin'
-                                  ? 'bg-emerald-950/40 border border-emerald-500/20 text-emerald-100'
-                                  : 'bg-[#1a1a1a] border border-neutral-800 text-neutral-200'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between text-[10px] font-bold uppercase mb-0.5">
-                                <span className={msg.sender === 'admin' ? 'text-emerald-400' : 'text-amber-400'}>
-                                  {msg.sender === 'admin' ? 'Master Tailor (You)' : ord.customer_name}
-                                </span>
-                                {msg.amount ? (
-                                  <span className="font-mono text-white">
-                                    ₦{Number(msg.amount).toLocaleString()}
-                                  </span>
-                                ) : null}
-                              </div>
-                              {msg.message && <p className="m-0 leading-relaxed">{msg.message}</p>}
+                      {/* Negotiation Thread Toggle + Collapsible History */}
+                      {threadItems.length > 0 && (() => {
+                        const isChatVisible = expandedThreads[ord.id] ?? !isAccepted;
+                        return (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#121212] border border-neutral-800/90">
+                              <span className="text-[11px] font-bold text-neutral-300">
+                                Negotiation Chat ({threadItems.length} message{threadItems.length === 1 ? '' : 's'})
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedThreads((prev) => ({
+                                    ...prev,
+                                    [ord.id]: !isChatVisible,
+                                  }))
+                                }
+                                className="px-2.5 py-1 rounded-lg bg-[#222222] hover:bg-[#2c2c2c] border border-neutral-700/80 text-[11px] font-bold text-amber-300 transition cursor-pointer"
+                              >
+                                {isChatVisible ? 'Hide Chat ▲' : 'Show Chat History ▼'}
+                              </button>
                             </div>
-                          ))}
+
+                            {isChatVisible && (
+                              <div className="space-y-2 max-h-44 overflow-y-auto p-3 rounded-xl bg-[#121212] border border-neutral-800/90">
+                                {threadItems.map((msg: any, idx: number) => (
+                                  <div
+                                    key={msg.id || idx}
+                                    className={`text-xs p-2.5 rounded-lg ${
+                                      msg.sender === 'admin'
+                                        ? 'bg-emerald-950/40 border border-emerald-500/20 text-emerald-100'
+                                        : 'bg-[#1a1a1a] border border-neutral-800 text-neutral-200'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between text-[10px] font-bold uppercase mb-0.5">
+                                      <span className={msg.sender === 'admin' ? 'text-emerald-400' : 'text-amber-400'}>
+                                        {msg.sender === 'admin' ? 'Master Tailor (You)' : ord.customer_name}
+                                      </span>
+                                      {msg.amount ? (
+                                        <span className="font-mono text-white">
+                                          ₦{Number(msg.amount).toLocaleString()}
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                    {msg.message && <p className="m-0 leading-relaxed">{msg.message}</p>}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+
+                      {/* Quote Action Bar */}
+                      {canAcceptCustomerOffer && (
+                        <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/35 flex flex-wrap items-center justify-between gap-3">
+                          <div className="text-xs text-emerald-200">
+                            Customer proposed <strong className="font-mono text-white">₦{latestCustomerOffer.toLocaleString()}</strong> for the custom design
+                            {sewingBase + fabricBase > 0 ? (
+                              <span> (Combined Total: <strong className="font-mono text-emerald-300">₦{offerCombinedTotal.toLocaleString()}</strong>)</span>
+                            ) : null}
+                            .
+                          </div>
+                          <button
+                            type="button"
+                            disabled={sendingQuoteId === ord.id}
+                            onClick={() => handleAcceptCustomerOffer(ord, latestCustomerOffer)}
+                            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-black text-xs transition cursor-pointer disabled:opacity-50 shrink-0"
+                          >
+                            {sendingQuoteId === ord.id
+                              ? 'Accepting...'
+                              : `✓ Accept Customer Offer (₦${latestCustomerOffer.toLocaleString()})`}
+                          </button>
                         </div>
                       )}
 
-                      {/* Quote Action Bar */}
                       {isAccepted ? (
                         <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 flex flex-wrap items-center justify-between gap-2">
                           <span>
