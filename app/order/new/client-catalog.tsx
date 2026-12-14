@@ -3,7 +3,7 @@ import { getMinYards, getDesignStep, SizeType } from '@/constants/designMinYards
 import { verifyBankReceipt, VerificationResult } from '@/lib/verify-receipt';
 import Image from 'next/image';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { getGridDensity } from '@/lib/ui/grid-density';
 import { createNewOrderAction, checkReturningCustomerAction, getAtelierSettingsAction, submitOrderWithReceiptAction, submitCustomDesignQuoteAction } from './actions';
@@ -88,6 +88,53 @@ export default function OrderCatalogClient({
   const [fabricSearch, setFabricSearch] = useState('');
   const [fabricCategory, setFabricCategory] = useState<string>('All');
   const [bloomSeed, setBloomSeed] = useState<number>(0);
+
+  // Sync wizard step & expanded fabric category with browser history so mobile
+  // Gesture Navigation (edge-swipe back) and 3-Button Navigation (Back button)
+  // step backward cleanly instead of leaving the page.
+  const isPoppingHistoryRef = useRef(false);
+  const lastPushedNavKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initialKey = `${currentStep}:${fabricCategory}`;
+    lastPushedNavKeyRef.current = initialKey;
+    window.history.replaceState(
+      { mktfOrderNav: true, step: currentStep, category: fabricCategory },
+      ''
+    );
+
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state;
+      if (state && state.mktfOrderNav) {
+        isPoppingHistoryRef.current = true;
+        const targetStep = (state.step ?? 0) as 0 | 1 | 2 | 3 | 4;
+        const targetCategory = typeof state.category === 'string' ? state.category : 'All';
+        lastPushedNavKeyRef.current = `${targetStep}:${targetCategory}`;
+        setCurrentStep(targetStep);
+        setFabricCategory(targetCategory);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isPoppingHistoryRef.current) {
+      isPoppingHistoryRef.current = false;
+      return;
+    }
+    const navKey = `${currentStep}:${fabricCategory}`;
+    if (navKey === lastPushedNavKeyRef.current) return;
+    lastPushedNavKeyRef.current = navKey;
+    window.history.pushState(
+      { mktfOrderNav: true, step: currentStep, category: fabricCategory },
+      ''
+    );
+  }, [currentStep, fabricCategory]);
 
   const matchedDesign = preselectedDesignCode
     ? designs.find((d: any) =>
