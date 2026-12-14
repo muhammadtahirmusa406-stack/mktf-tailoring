@@ -423,3 +423,86 @@ export async function sendCustomQuoteAction(
   revalidatePath('/track');
   return { success: true, combinedTotal, baseCharges };
 }
+
+
+export async function acceptCustomerCounterOfferAction(
+  orderId: string,
+  acceptedDesignPrice: number,
+  note?: string
+) {
+  try {
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const supabase = auth.supabase;
+
+    const cleanPrice = Math.round(Number(acceptedDesignPrice) || 0);
+    if (!orderId || cleanPrice <= 0) {
+      return { success: false, error: 'Invalid customer offer amount.' };
+    }
+
+    const { data: existing, error: fetchErr } = await supabase
+      .from('orders')
+      .select('id, sewing_style_id, sewing_charge_at_order, sewing_fee, fabric_amount_ngn, negotiation_thread')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (fetchErr || !existing) {
+      return { success: false, error: 'Negotiation order not found.' };
+    }
+
+    let sewingCharge = Number(existing.sewing_charge_at_order ?? existing.sewing_fee ?? 0);
+    if (sewingCharge <= 0 && existing.sewing_style_id) {
+      const { data: styleRow } = await supabase
+        .from('sewing_styles')
+        .select('sewing_charge, base_price')
+        .eq('id', existing.sewing_style_id)
+        .maybeSingle();
+      if (styleRow) {
+        sewingCharge = Number(styleRow.sewing_charge ?? styleRow.base_price ?? 0);
+      }
+    }
+    const fabricCharge = Number(existing.fabric_amount_ngn ?? 0);
+    const combinedTotal = sewingCharge + fabricCharge + cleanPrice;
+
+    const prevThread = Array.isArray(existing.negotiation_thread) ? existing.negotiation_thread : [];
+    const nextThread = [
+      ...prevThread,
+      {
+        id: crypto.randomUUID(),
+        sender: 'admin',
+        action: 'quote_accepted',
+        amount: cleanPrice,
+        message:
+          (note || '').trim() ||
+          `Accepted customer's design offer of ₦${cleanPrice.toLocaleString()} (Combined Total: ₦${combinedTotal.toLocaleString()}). Ready for 80% deposit.`,
+        created_at: new Date().toISOString(),
+      },
+    ];
+
+    const { error: updateErr } = await supabase
+      .from('orders')
+      .update({
+        sewing_charge_at_order: sewingCharge,
+        sewing_fee: sewingCharge,
+        design_price_at_order: cleanPrice,
+        embroidery_fee: cleanPrice,
+        total_price_at_order: combinedTotal,
+        total_price: combinedTotal,
+        status: 'QUOTE_ACCEPTED',
+        quote_status: 'ACCEPTED',
+        negotiation_thread: nextThread,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', orderId);
+
+    if (updateErr) {
+      return { success: false, error: updateErr.message };
+    }
+
+    return { success: true, combinedTotal };
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Failed to accept customer offer.' };
+  }
+}

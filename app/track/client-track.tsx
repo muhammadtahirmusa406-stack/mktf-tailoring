@@ -486,7 +486,8 @@ export default function TrackOrderPageClient({
                 const sewingCharge = Number(activeOrder.sewing_charge_at_order ?? activeOrder.sewing_fee ?? 0);
                 const fabricCharge = Number(activeOrder.fabric_amount_ngn ?? 0);
                 const designQuoteCharge = Number(activeOrder.design_price_at_order ?? activeOrder.embroidery_fee ?? 0);
-                const combinedTotal = Number(activeOrder.total_price ?? 0);
+                const sumOfParts = designQuoteCharge > 0 ? sewingCharge + fabricCharge + designQuoteCharge : 0;
+                const combinedTotal = Math.max(Number(activeOrder.total_price ?? 0), sumOfParts);
                 const showThread = !isAccepted || chatExpanded;
 
                 return (
@@ -561,7 +562,13 @@ export default function TrackOrderPageClient({
                       </div>
                     )}
 
-                    {!isAccepted && (
+                    {!isAccepted && activeOrder.status === 'PENDING_QUOTE' && (
+                      <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 leading-relaxed">
+                        ⏳ Your design picture and notes are with the Master Tailor. Once our initial price quote arrives here, you will be able to <strong>Accept</strong> it or reply with your <strong>Counter-Offer Price &amp; Note</strong>.
+                      </div>
+                    )}
+
+                    {!isAccepted && activeOrder.status !== 'PENDING_QUOTE' && (
                       <div className="space-y-2.5 pt-2 border-t border-slate-800">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <input
