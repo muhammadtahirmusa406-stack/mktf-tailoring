@@ -23,7 +23,7 @@ export default async function AdminDashboardPage() {
     .maybeSingle();
 
   if (profile?.role === 'customer') {
-    redirect('/dashboard');
+    redirect('/order/new');
   }
 
   // 3. Fetch metrics in parallel

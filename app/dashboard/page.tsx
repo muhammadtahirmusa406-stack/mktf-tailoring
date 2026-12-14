@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import DashboardNav from './DashboardNav';
+
+export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -10,31 +11,32 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect('/login');
+    redirect('/order/new');
   }
 
-  return (
-    <main
-      style={{
-        maxWidth: '1000px',
-        margin: '60px auto',
-        padding: '20px',
-      }}
-    >
-      <DashboardNav />
+  const [{ data: profile }, { data: shop }, { data: vendor }] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    supabase.from('child_shops').select('id, status').eq('owner_profile_id', user.id).maybeSingle(),
+    supabase.from('vendor_partners').select('id').eq('owner_profile_id', user.id).maybeSingle(),
+  ]);
 
-      <h1>Customer Dashboard</h1>
+  const role = (profile?.role || '').toLowerCase();
 
-      <p>Welcome to your tailoring dashboard.</p>
+  if (role === 'admin' || role === 'master_admin') {
+    redirect('/admin');
+  }
 
-      <p>
-        Logged in as: <strong>{user.email}</strong>
-      </p>
+  if (shop) {
+    redirect(shop.status === 'active' || role === 'child_shop' ? '/shop/dashboard' : '/partner/status');
+  }
 
-      <p>
-        From here, you can manage your profile and keep track of your
-        tailoring orders.
-      </p>
-    </main>
-  );
+  if (vendor || role === 'vendor' || role === 'fabric_dealer' || role === 'design_creator') {
+    redirect('/vendor/dashboard');
+  }
+
+  if (role === 'tailor' || role === 'child_shop' || role === 'staff') {
+    redirect('/shop/dashboard');
+  }
+
+  redirect('/order/new');
 }
