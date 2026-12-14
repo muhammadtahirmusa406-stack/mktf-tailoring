@@ -29,6 +29,7 @@ export default function Navbar({ role }: { role?: string }) {
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const [adminMobileMenuOpen, setAdminMobileMenuOpen] = useState(false);
   const [isPcDevice, setIsPcDevice] = useState(false);
+  const [shortcutPrefix, setShortcutPrefix] = useState('');
 
   useEffect(() => {
     const checkPc = () => {
@@ -38,7 +39,14 @@ export default function Navbar({ role }: { role?: string }) {
       const hasFinePointer =
         typeof window.matchMedia === 'function' &&
         window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-      setIsPcDevice(!isMobileUa && hasFinePointer && window.innerWidth >= 768);
+      const pc = !isMobileUa && hasFinePointer && window.innerWidth >= 768;
+      setIsPcDevice(pc);
+      if (pc) {
+        const isMac = /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
+        setShortcutPrefix(isMac ? '⌥' : 'Alt+');
+      } else {
+        setShortcutPrefix('');
+      }
     };
     checkPc();
     window.addEventListener('resize', checkPc);
@@ -430,38 +438,43 @@ export default function Navbar({ role }: { role?: string }) {
         </div>
       )}
 
-      {/* Supabase-Style Collapsible Left Sidebar Rail (Expands on Cursor Hover) */}
+      {/* Supabase-Style Collapsible Left Sidebar Rail (Expands on Cursor Hover with PC Shortcut Hints) */}
       <aside
         onMouseEnter={() => setSidebarHovered(true)}
         onMouseLeave={() => setSidebarHovered(false)}
         aria-label="Admin Atelier Navigation Rail"
         className={`fixed top-16 left-0 bottom-0 z-40 hidden sm:flex flex-col justify-between bg-[#121212]/95 backdrop-blur-md border-r border-neutral-800 transition-all duration-200 ease-out overflow-hidden ${
-          sidebarHovered ? 'w-56' : 'w-14'
+          sidebarHovered ? 'w-64' : 'w-14'
         }`}
       >
         <div className="py-3 px-2 space-y-1">
-          {sideRailLinks.map(({ href, label, Icon }) => {
+          {sideRailLinks.map(({ href, label, Icon }, idx) => {
             const isActive =
               currentPath === href ||
               (href !== '/admin' && currentPath.startsWith(href));
+            const shortcutTag = isPcDevice && shortcutPrefix ? `${shortcutPrefix}${idx + 1}` : '';
+            const hoverTooltip = shortcutTag ? `${label} (${shortcutTag})` : label;
             return (
               <Link
                 key={href}
                 href={href}
-                title={label}
-                className={`flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
+                title={hoverTooltip}
+                aria-label={hoverTooltip}
+                className={`group/item flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
                   isActive
                     ? 'bg-[#222222] text-[#ededed] border border-neutral-700/80'
                     : 'text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c]'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span
-                  className={`transition-opacity duration-150 ${
-                    sidebarHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                  }`}
-                >
-                  {label}
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                  <span
+                    className={`transition-opacity duration-150 truncate ${
+                      sidebarHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                    }`}
+                  >
+                    {label}
+                  </span>
                 </span>
               </Link>
             );
@@ -486,20 +499,23 @@ export default function Navbar({ role }: { role?: string }) {
 
           {isPcDevice && (
             <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event('mktf:open-keymap'))}
-            title="Keyboard Shortcuts (?)"
-            className="w-full hidden md:flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c] transition whitespace-nowrap cursor-pointer"
-          >
-            <Keyboard className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            <span
-              className={`transition-opacity duration-150 ${
-                sidebarHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
-              }`}
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('mktf:open-keymap'))}
+              title="Keymap & Shortcuts (?)"
+              aria-label="Keymap & Shortcuts (?)"
+              className="group/item w-full hidden md:flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-[#ededed] hover:bg-[#1c1c1c] transition whitespace-nowrap cursor-pointer"
             >
-              Keymap &amp; Shortcuts
-            </span>
-          </button>
+              <span className="flex items-center gap-3 min-w-0">
+                <Keyboard className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span
+                  className={`transition-opacity duration-150 truncate ${
+                    sidebarHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                >
+                  Keymap &amp; Shortcuts
+                </span>
+              </span>
+            </button>
           )}
 
           <button
