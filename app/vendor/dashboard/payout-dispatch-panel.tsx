@@ -53,15 +53,17 @@ function buildQrUrl(order: DispatchOrder, size = 180) {
 }
 
 function isPaymentCleared(status?: string | null) {
-  return ['paid', '100%_FULLY_PAID', '50%_DEPOSIT_PAID'].includes(status || '');
+  return ['paid', '100%_FULLY_PAID', '80%_DEPOSIT_PAID', '50%_DEPOSIT_PAID'].includes(status || '');
 }
 
 export default function PayoutDispatchPanel({
   vendor,
   dispatchOrders,
+  forcedTab,
 }: {
   vendor: VendorBankInfo;
   dispatchOrders: DispatchOrder[];
+  forcedTab?: 'dispatch' | 'payout';
 }) {
   const [banks, setBanks] = useState<Array<{ name: string; code: string }>>([]);
   const [loadingBanks, setLoadingBanks] = useState(false);
@@ -215,10 +217,12 @@ export default function PayoutDispatchPanel({
       );
     });
   }, [dispatchOrders, dispatchTab, searchQuery]);
+  const activePanelTab = forcedTab || 'dispatch';
 
   return (
     <div className="space-y-6 mb-6">
       {/* 1. Automated Payout Bank Setup */}
+      {activePanelTab === 'payout' && (
       <section className="bg-[#181818] border border-neutral-800/80 rounded-2xl p-5 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -339,8 +343,10 @@ export default function PayoutDispatchPanel({
           </form>
         )}
       </section>
+      )}
 
       {/* 2. Incoming Fabric Cut Orders & Central Hub (Dutse) Dispatch Queue */}
+      {activePanelTab === 'dispatch' && (
       <section className="bg-[#181818] border border-neutral-800/80 rounded-2xl p-5 md:p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -609,6 +615,7 @@ export default function PayoutDispatchPanel({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }
