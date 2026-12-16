@@ -1,6 +1,7 @@
 'use server';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { notifyNewOrderToAllParties } from '@/lib/notifications/send-notification';
 export type SubmitOrderState = { error?: string; fieldErrors?: { name?: string; phone?: string; }; };
 export async function submitOrderAction(prevState: SubmitOrderState, formData: FormData): Promise<SubmitOrderState> {
   const customerName = ((formData.get('customerName') as string) || '').trim();
@@ -38,5 +39,10 @@ export async function submitOrderAction(prevState: SubmitOrderState, formData: F
     return { error: error ? error.message : 'We could not place your order. Please review your selections and try again.' };
   }
   const created = data[0];
+  await notifyNewOrderToAllParties({
+    orderIdOrRef: created.order_ref,
+    customerName,
+    totalAmountNgn: 0,
+  });
   redirect('/order/success?ref=' + encodeURIComponent(created.order_ref));
 }

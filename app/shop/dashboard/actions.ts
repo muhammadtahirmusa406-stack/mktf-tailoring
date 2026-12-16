@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { initiateDealerTransfer } from '@/lib/paystack';
 import { isUuid, requireStaff } from '@/lib/security/auth-guards';
+import { sendAppNotification, sendBatchNotifications, resolveOrderPartyUserIds } from '@/lib/notifications/send-notification';
 
 export async function updateShopOrderStatusAction(
   orderIdOrFormData: string | FormData,
@@ -83,6 +84,17 @@ export async function updateShopOrderStatusAction(
     revalidatePath('/staff/branch-floor');
     revalidatePath('/admin/orders');
     revalidatePath('/admin');
+    const parties = await resolveOrderPartyUserIds(order.id);
+    if (parties.customerUserId) {
+      await sendAppNotification({
+        userId: parties.customerUserId,
+        eventType: 'order_update',
+        title: 'Workshop Update',
+        body: `Your order #${parties.orderRef} is now ${nextStatus}.`,
+        actionUrl: `/track?ref=${encodeURIComponent(parties.orderRef)}`,
+      });
+    }
+
     revalidatePath('/track');
 
     return { success: true };
@@ -233,6 +245,38 @@ export async function confirmFabricHandoverAction(params: {
 
     revalidatePath('/shop/dashboard');
     revalidatePath('/vendor/dashboard');
+    const parties = await resolveOrderPartyUserIds(order.id);
+    const handoverNotes = [
+      ...(parties.customerUserId
+        ? [{
+            userId: parties.customerUserId,
+            eventType: 'handover_ready' as const,
+            title: 'Fabric Received — Cutting Started',
+            body: `Your fabric for #${parties.orderRef} arrived at the workshop and is now in CUTTING.`,
+            actionUrl: `/track?ref=${encodeURIComponent(parties.orderRef)}`,
+          }]
+        : []),
+      ...(parties.vendorUserId
+        ? [{
+            userId: parties.vendorUserId,
+            eventType: 'handover_ready' as const,
+            title: payoutTriggered ? 'Fabric Handover Confirmed — Payout Released!' : 'Fabric Handover Confirmed by Workshop',
+            body: payoutTriggered
+              ? `Branch confirmed fabric receipt for #${parties.orderRef} and released your automatic payout!`
+              : `Branch confirmed fabric receipt for #${parties.orderRef}.`,
+            actionUrl: '/vendor/dashboard',
+          }]
+        : []),
+      ...parties.adminUserIds.map((uid) => ({
+        userId: uid,
+        eventType: 'handover_ready' as const,
+        title: 'Branch Fabric Handover Confirmed',
+        body: `Order #${parties.orderRef} fabric verified & moved to CUTTING.`,
+        actionUrl: '/admin/orders',
+      })),
+    ];
+    await sendBatchNotifications(handoverNotes);
+
     revalidatePath('/admin/orders');
 
     return {

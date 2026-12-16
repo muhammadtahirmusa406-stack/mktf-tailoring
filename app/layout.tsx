@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import KeyboardAndTouchManager from '@/components/KeyboardAndTouchManager';
+import { RealtimeNotificationProvider } from '@/components/notifications/RealtimeNotificationProvider';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -19,9 +20,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className} style={{ margin: 0, padding: 0, backgroundColor: '#f8fafc' }}>
-        <Navbar />
-        <KeyboardAndTouchManager />
-        <main>{children}</main>
+        <RealtimeNotificationProvider>
+          <Navbar />
+          <KeyboardAndTouchManager />
+          <main>{children}</main>
+        </RealtimeNotificationProvider>
       </body>
     </html>
   );

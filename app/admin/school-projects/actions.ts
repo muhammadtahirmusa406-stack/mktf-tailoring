@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/security/auth-guards';
+import { sendAppNotification } from '@/lib/notifications/send-notification';
 
 // 1. Create a School Project
 export async function createSchoolProjectAction(formData: FormData) {
@@ -140,6 +141,23 @@ export async function assignStudentsBranchAction(payload: {
     if (error) {
       console.error('Error assigning branch:', error);
       return { success: false, error: error?.message || 'Unexpected database error' };
+    }
+
+    if (cleanShopId) {
+      const { data: shop } = await supabase
+        .from('child_shops')
+        .select('owner_profile_id')
+        .eq('id', cleanShopId)
+        .maybeSingle();
+      if (shop?.owner_profile_id) {
+        await sendAppNotification({
+          userId: shop.owner_profile_id,
+          eventType: 'order_update',
+          title: 'New School Project Batch Assigned',
+          body: `${studentIds.length} student uniform(s) assigned to your branch.`,
+          actionUrl: '/staff/school-projects',
+        });
+      }
     }
 
     revalidatePath(`/admin/school-projects/${projectId}`);

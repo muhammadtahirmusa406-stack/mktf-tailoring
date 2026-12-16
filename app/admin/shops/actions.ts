@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/security/auth-guards';
+import { sendAppNotification } from '@/lib/notifications/send-notification';
 
 export async function approveShopApplicationAction(formData: FormData) {
   const auth = await requireAdmin();
@@ -43,6 +44,14 @@ export async function approveShopApplicationAction(formData: FormData) {
   console.log(`Successfully approved shop: ${shopId}`);
   revalidatePath('/admin/shops');
   revalidatePath('/partner/status');
+  await sendAppNotification({
+    userId: ownerProfileId,
+    eventType: 'system_alert',
+    title: 'Branch Workshop Approved!',
+    body: 'Your workshop application is now active. You can now receive and manage orders.',
+    actionUrl: '/shop/dashboard',
+  });
+
   revalidatePath('/shop/dashboard');
 }
 

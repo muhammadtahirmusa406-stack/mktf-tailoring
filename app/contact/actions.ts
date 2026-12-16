@@ -2,6 +2,7 @@
 
 import { createClient } from '@/utils/supabase-server';
 import { revalidatePath } from 'next/cache';
+import { getAllAdminUserIds, sendBatchNotifications } from '@/lib/notifications/send-notification';
 
 export async function submitSupportInquiryAction(params: {
   senderRole?: string;
@@ -23,6 +24,17 @@ export async function submitSupportInquiryAction(params: {
     if (error) {
       return { success: false, error: error.message };
     }
+
+    const admins = await getAllAdminUserIds();
+    await sendBatchNotifications(
+      admins.map((uid) => ({
+        userId: uid,
+        eventType: 'negotiation_reply',
+        title: `New Support Inquiry (${params.topic})`,
+        body: `${params.senderName}: ${params.message.slice(0, 100)}`,
+        actionUrl: '/admin/support',
+      }))
+    );
 
     revalidatePath('/admin/support');
     return {

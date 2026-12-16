@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { sendBatchNotifications, resolveOrderPartyUserIds, notifyNegotiationAcceptedToBothParties } from '@/lib/notifications/send-notification';
 
 export async function settleBalanceWithReceiptAction(formData: FormData) {
   try {
@@ -151,6 +152,20 @@ export async function settleBalanceWithReceiptAction(formData: FormData) {
       return { success: false, error: updateErr.message || 'Failed to update order settlement.' };
     }
 
+    const settleParties = await resolveOrderPartyUserIds(order.id);
+    const staffToAlert = Array.from(
+      new Set([...settleParties.adminUserIds, ...(settleParties.shopOwnerUserId ? [settleParties.shopOwnerUserId] : [])])
+    );
+    await sendBatchNotifications(
+      staffToAlert.map((uid) => ({
+        userId: uid,
+        eventType: 'order_update' as const,
+        title: 'Customer Settled Balance',
+        body: `Order #${order.order_reference} is now 100% fully paid!`,
+        actionUrl: '/admin/orders',
+      }))
+    );
+
     revalidatePath('/track');
     revalidatePath('/admin/orders');
 
@@ -268,6 +283,33 @@ export async function respondToCustomQuoteAction(params: {
         .eq('id', existingOrder.id);
     }
 
+    if (params.action === 'accept_quote' && existingOrder) {
+      const acceptedDesignAmount =
+        Number(existingOrder.design_price_at_order) > 0
+          ? Number(existingOrder.design_price_at_order)
+          : Number(params.proposedPrice || 0);
+      await notifyNegotiationAcceptedToBothParties({
+        orderIdOrRef: existingOrder.id,
+        agreedDesignPrice: acceptedDesignAmount,
+        combinedTotal: combinedTotal || Number(existingOrder.total_price || 0),
+      });
+    } else {
+      const parties = await resolveOrderPartyUserIds(params.orderReference);
+      const staffIds = Array.from(new Set([...parties.adminUserIds, ...(parties.shopOwnerUserId ? [parties.shopOwnerUserId] : [])]));
+      await sendBatchNotifications(
+        staffIds.map((uid) => ({
+          userId: uid,
+          eventType: 'negotiation_reply',
+          title: params.action === 'counter_offer' ? 'New Customer Counter-Offer' : 'Customer Negotiation Reply',
+          body:
+            params.action === 'counter_offer' && params.proposedPrice
+              ? `Customer countered at ₦${Math.round(params.proposedPrice).toLocaleString()} on #${parties.orderRef}.`
+              : `New reply on order #${parties.orderRef}: ${(params.message || '').slice(0, 80)}`,
+          actionUrl: '/admin/orders',
+        }))
+      );
+    }
+
     revalidatePath('/track');
     revalidatePath('/admin/orders');
     return { success: true, combinedTotal };
@@ -363,6 +405,26 @@ export async function payAcceptedCustomQuoteAction(formData: FormData) {
     if (updateErr) {
       return { success: false, error: updateErr.message };
     }
+
+    const depositParties = await resolveOrderPartyUserIds(order.id);
+    await sendBatchNotifications([
+      ...depositParties.adminUserIds.map((uid) => ({
+        userId: uid,
+        eventType: 'order_update' as const,
+        title: 'Custom Quote Deposit Paid',
+        body: `Customer paid deposit for #${order.order_reference}. Order moved to CUTTING!`,
+        actionUrl: '/admin/orders',
+      })),
+      ...(depositParties.vendorUserId
+        ? [{
+            userId: depositParties.vendorUserId,
+            eventType: 'order_update' as const,
+            title: 'Order Deposit Verified',
+            body: `Deposit received for #${order.order_reference}. Prepare fabric/design dispatch!`,
+            actionUrl: '/vendor/dashboard',
+          }]
+        : []),
+    ]);
 
     revalidatePath('/track');
     revalidatePath('/admin/orders');

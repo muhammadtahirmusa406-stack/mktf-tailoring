@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { isUuid, requireAdmin, requireStaff } from '@/lib/security/auth-guards';
+import { sendAppNotification, sendBatchNotifications, resolveOrderPartyUserIds, notifyNegotiationAcceptedToBothParties } from '@/lib/notifications/send-notification';
 
 export type ActionResult = {
   success: boolean;
@@ -77,6 +78,17 @@ export async function updateOrderStatusAction(
   revalidatePath('/admin');
   revalidatePath('/staff/branch-floor');
   revalidatePath('/shop/dashboard');
+  const parties = await resolveOrderPartyUserIds(order.id);
+  if (parties.customerUserId) {
+    await sendAppNotification({
+      userId: parties.customerUserId,
+      eventType: 'order_update',
+      title: 'Order Status Updated',
+      body: `Order #${parties.orderRef} is now ${nextStatus}.`,
+      actionUrl: `/track?ref=${encodeURIComponent(parties.orderRef)}`,
+    });
+  }
+
   revalidatePath('/track');
 
   return { success: true };
@@ -126,6 +138,28 @@ export async function confirmFinalPaymentAction(orderId: string, _totalPrice?: n
   revalidatePath('/admin');
   revalidatePath('/staff/branch-floor');
   revalidatePath('/shop/dashboard');
+  const payParties = await resolveOrderPartyUserIds(order.id);
+  await sendBatchNotifications([
+    ...(payParties.customerUserId
+      ? [{
+          userId: payParties.customerUserId,
+          eventType: 'order_update' as const,
+          title: 'Full Payment Confirmed',
+          body: `Final payment for order #${payParties.orderRef} is verified (100% Paid).`,
+          actionUrl: `/track?ref=${encodeURIComponent(payParties.orderRef)}`,
+        }]
+      : []),
+    ...(payParties.shopOwnerUserId
+      ? [{
+          userId: payParties.shopOwnerUserId,
+          eventType: 'order_update' as const,
+          title: 'Order Balance Cleared',
+          body: `Customer balance for #${payParties.orderRef} is 100% settled. Ready for pickup/handover.`,
+          actionUrl: '/shop/dashboard',
+        }]
+      : []),
+  ]);
+
   revalidatePath('/track');
 
   return { success: true };
@@ -164,6 +198,19 @@ export async function assignOrderToShopAction(
     revalidatePath('/admin/orders');
     revalidatePath('/admin');
     revalidatePath('/staff/branch-floor');
+    if (shopId) {
+      const parties = await resolveOrderPartyUserIds(orderId);
+      if (parties.shopOwnerUserId) {
+        await sendAppNotification({
+          userId: parties.shopOwnerUserId,
+          eventType: 'order_update',
+          title: 'New Workshop Order Assigned',
+          body: `Order #${parties.orderRef} has been assigned to your branch floor.`,
+          actionUrl: '/shop/dashboard',
+        });
+      }
+    }
+
     revalidatePath('/shop/dashboard');
     return { success: true };
   } catch (err: any) {
@@ -241,6 +288,16 @@ export async function bulkAdvanceOrdersAction(
         errors.push(ord.order_reference + ': ' + updErr.message);
       } else {
         advancedCount++;
+        const parties = await resolveOrderPartyUserIds(ord.id);
+        if (parties.customerUserId) {
+          await sendAppNotification({
+            userId: parties.customerUserId,
+            eventType: 'order_update',
+            title: 'Order Progress Update',
+            body: `Order #${parties.orderRef} moved to ${nextStage}.`,
+            actionUrl: `/track?ref=${encodeURIComponent(parties.orderRef)}`,
+          });
+        }
       }
     }
 
@@ -420,6 +477,17 @@ export async function sendCustomQuoteAction(
 
   revalidatePath('/admin/orders');
   revalidatePath('/admin/support');
+  const parties = await resolveOrderPartyUserIds(order.id);
+  if (parties.customerUserId) {
+    await sendAppNotification({
+      userId: parties.customerUserId,
+      eventType: 'negotiation_reply',
+      title: 'Custom Design Quote Received',
+      body: `Atelier quoted ₦${Math.round(quotedDesignPrice).toLocaleString()} (Total: ₦${combinedTotal.toLocaleString()}) for #${parties.orderRef}.`,
+      actionUrl: `/track?ref=${encodeURIComponent(parties.orderRef)}`,
+    });
+  }
+
   revalidatePath('/track');
   return { success: true, combinedTotal, baseCharges };
 }
@@ -501,6 +569,15 @@ export async function acceptCustomerCounterOfferAction(
       return { success: false, error: updateErr.message };
     }
 
+    await notifyNegotiationAcceptedToBothParties({
+      orderIdOrRef: orderId,
+      agreedDesignPrice: cleanPrice,
+      combinedTotal,
+    });
+
+    revalidatePath('/admin/orders');
+    revalidatePath('/admin/support');
+    revalidatePath('/track');
     return { success: true, combinedTotal };
   } catch (err: any) {
     return { success: false, error: err.message || 'Failed to accept customer offer.' };

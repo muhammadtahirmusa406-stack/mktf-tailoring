@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { NotificationBellButton } from '@/components/notifications/NotificationBellButton';
 import { useRouter } from 'next/navigation';
 import { useMobileBackOverlay, useMobileBackState } from '@/hooks/use-mobile-back-nav';
 import { createBrowserClient } from '@supabase/ssr';
@@ -184,6 +185,8 @@ export default function VendorShellClient({
             </div>
           </div>
 
+          <div className="flex items-center gap-2">
+            <NotificationBellButton />
           {/* Mobile Drawer Trigger (Android & iOS/iPadOS) */}
           <button
             type="button"
@@ -193,6 +196,7 @@ export default function VendorShellClient({
           >
             <Menu className="w-5 h-5" strokeWidth={1.75} />
           </button>
+          </div>
         </div>
 
         {/* Mobile Touch Tab Strip (44px+ tap targets for Android & Apple touchscreens) */}

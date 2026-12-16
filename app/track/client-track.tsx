@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { createClient } from '@/lib/supabase/client';
+import { useRealtimeNotifications } from '@/components/notifications/RealtimeNotificationProvider';
 import { useMobileBackOverlay } from '@/hooks/use-mobile-back-nav';
 import { QRCodeSVG } from 'qrcode.react';
 import Link from 'next/link';
@@ -20,16 +22,90 @@ export default function TrackOrderPageClient({
     setActiveOrder(order || (customerOrders.length > 0 ? customerOrders[0] : null));
   }, [order, customerOrders]);
 
-  // Live auto-refresh while waiting for Master Tailor quote or negotiation reply
-  useEffect(() => {
-    if (!activeOrder?.is_custom_design) return;
-    if (!['PENDING_QUOTE', 'QUOTE_SENT', 'COUNTER_OFFER'].includes(activeOrder.status)) return;
+  const supabase = useMemo(() => createClient(), []);
+  const { showLocalAlert } = useRealtimeNotifications();
 
-    const timer = setInterval(() => {
-      window.location.reload();
-    }, 12000);
-    return () => clearInterval(timer);
-  }, [activeOrder?.id, activeOrder?.is_custom_design, activeOrder?.status]);
+  // Live Supabase Realtime listener on public.orders for frictionless (non-logged-in) customers
+  useEffect(() => {
+    if (!activeOrder?.id) return;
+
+    const channel = supabase
+      .channel(`guest-order-live-${activeOrder.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'orders',
+          filter: `id=eq.${activeOrder.id}`,
+        },
+        (payload) => {
+          const next = payload.new as any;
+          if (!next) return;
+
+          setActiveOrder((prev: any) => {
+            if (!prev) return next;
+
+            const prevStatus = String(prev.status || '').toUpperCase();
+            const nextStatus = String(next.status || '').toUpperCase();
+            const prevThreadLen = Array.isArray(prev.negotiation_thread) ? prev.negotiation_thread.length : 0;
+            const nextThreadLen = Array.isArray(next.negotiation_thread) ? next.negotiation_thread.length : 0;
+            const orderRef = next.order_reference || prev.order_reference || '';
+
+            // 1. Negotiation Price Accepted -> Celebratory banner + native device default sound
+            if (
+              prevStatus !== 'QUOTE_ACCEPTED' &&
+              (nextStatus === 'QUOTE_ACCEPTED' || String(next.quote_status || '').toUpperCase() === 'ACCEPTED')
+            ) {
+              const totalFmt = Number(next.total_price || 0).toLocaleString();
+              showLocalAlert({
+                title: 'Negotiation Accepted! 🎉',
+                body: `Your agreed price (Total: ₦${totalFmt}) for #${orderRef} is locked in! Ready for deposit.`,
+                actionUrl: `/track?ref=${encodeURIComponent(orderRef)}`,
+                style: 'celebration',
+              });
+            }
+            // 2. Atelier sent a new quote or replied in negotiation thread
+            else if (nextThreadLen > prevThreadLen) {
+              const latestMsg = next.negotiation_thread[nextThreadLen - 1];
+              if (latestMsg?.sender === 'admin') {
+                showLocalAlert({
+                  title: nextStatus === 'QUOTE_SENT' ? 'Custom Design Quote Ready' : 'Atelier Replied to Your Quote',
+                  body: latestMsg.message || `New update on order #${orderRef}.`,
+                  actionUrl: `/track?ref=${encodeURIComponent(orderRef)}`,
+                  style: 'standard',
+                });
+              }
+            }
+            // 3. Any production status update (CUTTING, EMBROIDERY, SEWING, READY FOR PICKUP, COMPLETED)
+            else if (prevStatus !== nextStatus && nextStatus) {
+              showLocalAlert({
+                title: 'Order Status Updated',
+                body: `Your order #${orderRef} is now ${next.status}.`,
+                actionUrl: `/track?ref=${encodeURIComponent(orderRef)}`,
+                style: 'standard',
+              });
+            }
+            // 4. Payment confirmation update
+            else if (String(prev.payment_status || '') !== String(next.payment_status || '')) {
+              showLocalAlert({
+                title: 'Payment Status Updated',
+                body: `Payment status for #${orderRef} is now ${next.payment_status}.`,
+                actionUrl: `/track?ref=${encodeURIComponent(orderRef)}`,
+                style: 'standard',
+              });
+            }
+
+            return { ...prev, ...next };
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [activeOrder?.id, supabase, showLocalAlert]);
   const [copied, setCopied] = useState(false);
   const [trackingUrl, setTrackingUrl] = useState('');
   const [lightboxImg, setLightboxImg] = useState<{ src: string; title: string } | null>(null);

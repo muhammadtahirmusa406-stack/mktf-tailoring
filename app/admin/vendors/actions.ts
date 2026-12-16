@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/security/auth-guards';
 import { revalidatePath } from 'next/cache';
+import { sendAppNotification } from '@/lib/notifications/send-notification';
 
 export async function updateVendorStatusAction(vendorId: string, status: 'active' | 'suspended' | 'pending') {
   const auth = await requireAdmin();
@@ -15,6 +16,26 @@ export async function updateVendorStatusAction(vendorId: string, status: 'active
     .eq('id', vendorId);
 
   if (error) return { success: false, error: error.message };
+
+  const { data: vendor } = await supabase
+    .from('vendor_partners')
+    .select('owner_profile_id, business_name')
+    .eq('id', vendorId)
+    .maybeSingle();
+
+  if (vendor?.owner_profile_id) {
+    await sendAppNotification({
+      userId: vendor.owner_profile_id,
+      eventType: 'system_alert',
+      title: status === 'active' ? 'Vendor Account Approved!' : `Vendor Status: ${status.toUpperCase()}`,
+      body:
+        status === 'active'
+          ? `${vendor.business_name} is now live on the MKTF Marketplace!`
+          : `Your vendor account status was updated to ${status}.`,
+      actionUrl: '/vendor/dashboard',
+    });
+  }
+
   revalidatePath('/admin/shops');
   revalidatePath('/admin/vendors');
   revalidatePath('/catalogue');

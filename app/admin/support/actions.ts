@@ -2,6 +2,7 @@
 
 import { requireAdmin } from '@/lib/security/auth-guards';
 import { revalidatePath } from 'next/cache';
+import { sendAppNotification } from '@/lib/notifications/send-notification';
 
 export async function replyToSupportInquiryAction(
   inquiryId: string,
@@ -32,6 +33,32 @@ export async function replyToSupportInquiryAction(
   }
 
   revalidatePath('/admin/support');
+  const { data: inquiry } = await supabase
+    .from('support_inquiries')
+    .select('user_id, email, phone, subject')
+    .eq('id', inquiryId)
+    .maybeSingle();
+
+  let targetUserId = inquiry?.user_id || null;
+  if (!targetUserId && inquiry?.email) {
+    const { data: prof } = await supabase
+      .from('profiles')
+      .select('id')
+      .ilike('email', inquiry.email)
+      .maybeSingle();
+    targetUserId = prof?.id || null;
+  }
+
+  if (targetUserId) {
+    await sendAppNotification({
+      userId: targetUserId,
+      eventType: 'negotiation_reply',
+      title: 'Atelier Support Replied',
+      body: replyText.trim().slice(0, 120),
+      actionUrl: '/contact',
+    });
+  }
+
   revalidatePath('/contact');
   return { success: true };
 }

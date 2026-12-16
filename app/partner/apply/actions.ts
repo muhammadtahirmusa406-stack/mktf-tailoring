@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getAllAdminUserIds, sendBatchNotifications } from '@/lib/notifications/send-notification';
 
 export async function submitShopApplicationAction(formData: FormData) {
   const supabase = await createClient();
@@ -42,6 +43,17 @@ export async function submitShopApplicationAction(formData: FormData) {
   if (error) {
     throw new Error(`Failed to submit application: ${error.message}`);
   }
+
+  const admins = await getAllAdminUserIds();
+  await sendBatchNotifications(
+    admins.map((uid) => ({
+      userId: uid,
+      eventType: 'system_alert',
+      title: 'New Branch Workshop Application',
+      body: `${shopName.trim()} (${location.trim()}) applied to become a branch shop.`,
+      actionUrl: '/admin/shops',
+    }))
+  );
 
   redirect('/partner/status');
 }

@@ -4,6 +4,7 @@ import { createClient } from '@/utils/supabase-server';
 import { requireAdmin } from '@/lib/security/auth-guards';
 import { getMinYards, SizeType } from '@/constants/designMinYards';
 import crypto from 'crypto';
+import { notifyNewOrderToAllParties } from '@/lib/notifications/send-notification';
 
 export async function checkReturningCustomerAction(phone: string) {
   try {
@@ -202,6 +203,12 @@ export async function createNewOrderAction(orderData: {
         console.error('Historical measurement insertion error:', measError);
       }
     }
+
+    await notifyNewOrderToAllParties({
+      orderIdOrRef: insertedOrder.id,
+      customerName: (orderData.customerName || '').trim() || 'Walk-in Client',
+      totalAmountNgn: total,
+    });
 
     return { success: true, orderRef: insertedOrder.order_reference };
   } catch (err: any) {
@@ -497,6 +504,12 @@ export async function submitOrderWithReceiptAction(formData: FormData) {
       return { success: false, error: insertErr?.message || 'Could not place order.' };
     }
 
+    await notifyNewOrderToAllParties({
+      orderIdOrRef: newOrder.id,
+      customerName: payload.customerName || 'Customer',
+      totalAmountNgn: authoritativeTotal,
+    });
+
     return {
       success: true,
       orderReference: newOrder.order_reference,
@@ -666,6 +679,13 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
       console.error('Custom quote order insert error:', insertErr);
       return { success: false, error: insertErr?.message || 'Could not submit custom design request.' };
     }
+
+    await notifyNewOrderToAllParties({
+      orderIdOrRef: newOrder.id,
+      customerName: (payload.customerName || '').trim() || 'Customer',
+      totalAmountNgn: 0,
+      isCustomQuote: true,
+    });
 
     return {
       success: true,

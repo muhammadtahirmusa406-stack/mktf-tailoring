@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { requireVendor } from '@/lib/security/auth-guards';
 import { revalidatePath } from 'next/cache';
+import { getAllAdminUserIds, sendBatchNotifications } from '@/lib/notifications/send-notification';
 import { listNigerianBanks, resolveNigerianBankAccount, createTransferRecipient } from '@/lib/paystack';
 
 export async function applyVendorPartnerAction(formData: FormData): Promise<{ success: boolean; error?: string }> {
@@ -40,6 +41,17 @@ export async function applyVendorPartnerAction(formData: FormData): Promise<{ su
 
   revalidatePath('/vendor/apply');
   revalidatePath('/vendor/dashboard');
+  const admins = await getAllAdminUserIds();
+  await sendBatchNotifications(
+    admins.map((uid) => ({
+      userId: uid,
+      eventType: 'system_alert',
+      title: 'New Vendor Partner Application',
+      body: `${business_name} (${partner_type.replace('_', ' ')}) applied for review.`,
+      actionUrl: '/admin/vendors',
+    }))
+  );
+
   revalidatePath('/admin/vendors');
   return { success: true };
 }

@@ -1,7 +1,8 @@
-﻿'use server';
+'use server';
 
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/security/auth-guards';
+import { getAllAdminUserIds, sendBatchNotifications } from '@/lib/notifications/send-notification';
 
 export async function branchCompleteStudentAction(studentId: string, projectId: string) {
   const auth = await requireStaff();
@@ -45,6 +46,17 @@ export async function branchCompleteStudentAction(studentId: string, projectId: 
     log_type: 'FIRST_COMPLETION',
     alteration_note: null,
   });
+
+  const admins = await getAllAdminUserIds();
+  await sendBatchNotifications(
+    admins.map((uid) => ({
+      userId: uid,
+      eventType: 'order_update',
+      title: 'School Uniform Completed by Branch',
+      body: `${student.student_name} (${student.sets_count} sets) was marked DONE by branch.`,
+      actionUrl: `/admin/school-projects/${projectId}`,
+    }))
+  );
 
   revalidatePath('/staff/school-projects');
   revalidatePath(`/admin/school-projects/${projectId}`);

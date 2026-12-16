@@ -1,6 +1,7 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
+import { NotificationBellButton } from '@/components/notifications/NotificationBellButton';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
@@ -229,6 +230,7 @@ export default function Navbar({ role }: { role?: string }) {
               <MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>Atelier Help</span>
             </Link>
+            <NotificationBellButton />
           </nav>
         </div>
       </header>
@@ -316,6 +318,7 @@ export default function Navbar({ role }: { role?: string }) {
               <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>Sign Out</span>
             </button>
+            <NotificationBellButton />
           </nav>
         </div>
       </header>
@@ -356,6 +359,8 @@ export default function Navbar({ role }: { role?: string }) {
             </div>
           </Link>
 
+          <div className="flex items-center gap-2">
+            <NotificationBellButton />
           {/* Mobile Drawer Trigger (Android & Apple iOS/iPadOS) */}
           <button
             type="button"
@@ -365,6 +370,7 @@ export default function Navbar({ role }: { role?: string }) {
           >
             <Menu className="w-5 h-5" strokeWidth={1.75} />
           </button>
+          </div>
         </div>
       </header>
 
