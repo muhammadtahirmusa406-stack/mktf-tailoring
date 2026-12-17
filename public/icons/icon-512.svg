@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="113" fill="#020617"/>
+  <rect x="31" y="31" width="451" height="451" rx="90" fill="none" stroke="#10b981" stroke-width="10" opacity="0.5"/>
+  <text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="174" fill="#10b981" letter-spacing="-2">MK</text>
+  <text x="50%" y="72%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="41" fill="#94a3b8" letter-spacing="4">TAILORING</text>
+</svg>
