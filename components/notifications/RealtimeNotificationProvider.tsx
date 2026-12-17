@@ -113,11 +113,12 @@ export function RealtimeNotificationProvider({ children }: { children: React.Rea
   }, [activeBanner]);
 
   useEffect(() => {
+    let active = true;
     let channel: ReturnType<typeof supabase.channel> | null = null;
 
     async function init() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user || !active) return;
       setUserId(user.id);
 
       const { data: existing } = await supabase
@@ -127,12 +128,14 @@ export function RealtimeNotificationProvider({ children }: { children: React.Rea
         .order("created_at", { ascending: false })
         .limit(25);
 
+      if (!active) return;
       if (existing) {
         setNotifications(existing as LiveNotificationRecord[]);
       }
 
+      const uniqueTopic = `app-notifications-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       channel = supabase
-        .channel(`app-notifications-${user.id}`)
+        .channel(uniqueTopic)
         .on(
           "postgres_changes",
           {
@@ -153,7 +156,11 @@ export function RealtimeNotificationProvider({ children }: { children: React.Rea
     init();
 
     return () => {
-      if (channel) supabase.removeChannel(channel);
+      active = false;
+      if (channel) {
+        supabase.removeChannel(channel);
+        channel = null;
+      }
     };
   }, [supabase, dispatchVisibleAlert]);
 
