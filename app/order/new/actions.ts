@@ -696,3 +696,120 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
     return { success: false, error: err.message || 'Server error while submitting custom design.' };
   }
 }
+
+export async function createPendingPaystackOrderAction(payload: any) {
+  try {
+    const supabase = await createClient();
+    const orderRef = 'ORD-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+
+    let styleName = payload.sewingStyleName || null;
+    let designRef = payload.designCode || null;
+    let designName = payload.designName || null;
+    let serverStylePrice = 0;
+    let serverDesignPrice = 0;
+
+    if (payload.sewingStyleId) {
+      const { data: s } = await supabase
+        .from('sewing_styles')
+        .select('name, sewing_charge, base_price')
+        .eq('id', payload.sewingStyleId)
+        .maybeSingle();
+      if (s) {
+        styleName = s.name || styleName;
+        serverStylePrice = Number(s.sewing_charge ?? s.base_price ?? 0);
+      }
+    }
+
+    const recipientCategory: SizeType = payload.recipientCategory === 'child' ? 'child' : 'adult';
+    const yards = Number(payload.yardsOrdered ?? payload.measurements?.yards_ordered ?? 0);
+    const minYards = getMinYards(styleName || '', recipientCategory);
+    if (!Number.isFinite(yards) || yards < minYards) {
+      return {
+        success: false,
+        error: `Minimum ${minYards} yards required for ${styleName || 'this garment'} (${recipientCategory === 'adult' ? 'Adult' : 'Child'}).`,
+      };
+    }
+
+    let serverVendorId: string | null = payload.vendorId || null;
+    let serverFabricPricePerYard = 0;
+    if (payload.fabricId) {
+      const { data: fabricRow } = await supabase
+        .from('marketplace_items')
+        .select('price_ngn, vendor_id')
+        .eq('id', payload.fabricId)
+        .maybeSingle();
+      if (fabricRow) {
+        serverFabricPricePerYard = Number(fabricRow.price_ngn ?? 0);
+        serverVendorId = fabricRow.vendor_id || serverVendorId;
+      }
+    }
+    const serverFabricAmountNgn = Math.round(serverFabricPricePerYard * yards);
+
+    if (payload.embroideryDesignId) {
+      const { data: d } = await supabase
+        .from('embroidery_designs')
+        .select('code, name, price')
+        .eq('id', payload.embroideryDesignId)
+        .maybeSingle();
+      if (d) {
+        designRef = designRef || d.code;
+        designName = designName || d.name;
+        serverDesignPrice = Number(d.price ?? 0);
+      }
+    }
+
+    const authoritativeTotal =
+      serverStylePrice + serverDesignPrice + serverFabricAmountNgn > 0
+        ? serverStylePrice + serverDesignPrice + serverFabricAmountNgn
+        : Math.max(0, Number(payload.totalAmount) || 0);
+
+    const hasVendorFabric = Boolean(serverVendorId && serverFabricAmountNgn > 0);
+    const handoverPin = hasVendorFabric ? String(crypto.randomInt(1000, 10000)) : null;
+    const handoverToken = hasVendorFabric ? crypto.randomBytes(16).toString('hex') : null;
+
+    const { data: newOrder, error: insertErr } = await supabase
+      .from('orders')
+      .insert({
+        sewing_style_name_at_order: styleName,
+        design_reference_at_order: designRef,
+        design_name_at_order: designName,
+        order_reference: orderRef,
+        customer_name: (payload.customerName || '').trim(),
+        customer_phone: (payload.customerPhone || '').trim(),
+        sewing_style_id: payload.sewingStyleId,
+        vendor_id: serverVendorId,
+        fabric_amount_ngn: serverFabricAmountNgn,
+        fabric_handover_pin: handoverPin,
+        fabric_handover_token: handoverToken,
+        fabric_handover_status: hasVendorFabric ? 'pending' : null,
+        dealer_payout_status: hasVendorFabric ? 'pending' : null,
+        customer_measurements: {
+          ...(payload.measurements || {}),
+          yards_ordered: yards,
+          ...(payload.fabricId ? { fabric_item_id: payload.fabricId } : {}),
+          ...(payload.fabricCode ? { fabric_code: payload.fabricCode } : {}),
+          ...(payload.fabricTitle ? { fabric_title: payload.fabricTitle } : {}),
+        },
+        total_price: authoritativeTotal,
+        amount_paid: 0,
+        payment_choice: payload.paymentPlan === '80_PERCENT' ? '80_PERCENT_DEPOSIT' : '100_PERCENT_FULL',
+        payment_status: 'PENDING_PAYMENT',
+        status: 'NEW',
+      })
+      .select('id, order_reference, total_price')
+      .single();
+
+    if (insertErr || !newOrder) {
+      return { success: false, error: insertErr?.message || 'Could not initialize order.' };
+    }
+
+    return {
+      success: true,
+      orderId: newOrder.id,
+      orderReference: newOrder.order_reference,
+      totalPrice: newOrder.total_price,
+    };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Server error creating pending order.' };
+  }
+}

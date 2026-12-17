@@ -103,6 +103,14 @@ export async function updateShopOrderStatusAction(
   }
 }
 
+function calculateVendorNetPayout(grossAmountNgn: number, commissionRate = Number(process.env.MKTF_VENDOR_COMMISSION_RATE ?? 0.05)) {
+  const gross = Math.max(0, Math.round(grossAmountNgn));
+  const commission = Math.round(gross * commissionRate);
+  const transferFee = gross <= 5000 ? 10 : gross <= 50000 ? 25 : 50;
+  const netPayout = Math.max(0, gross - commission - transferFee);
+  return { gross, commission, transferFee, netPayout };
+}
+
 export async function confirmFabricHandoverAction(params: {
   orderId: string;
   pinOrQrPayload: string;
@@ -217,11 +225,15 @@ export async function confirmFabricHandoverAction(params: {
 
         if (claimedPayout) {
           try {
+            const { gross, commission, transferFee, netPayout } = calculateVendorNetPayout(fabricAmount);
+            if (netPayout <= 0) {
+              throw new Error(`Net payout is ₦0 after commission (₦${commission}) and transfer fee (₦${transferFee}).`);
+            }
             await initiateDealerTransfer({
-              amountNgn: fabricAmount,
+              amountNgn: netPayout,
               recipientCode: vendor.paystack_recipient_code,
               reference: payoutRef,
-              reason: `MKTF Fabric Payout for Order ${order.order_reference || order.id.slice(0, 8)}`,
+              reason: `MKTF Fabric Payout #${order.order_reference || order.id.slice(0, 8)} (Gross ₦${gross}, Fee ₦${commission + transferFee})`,
             });
 
             payoutTriggered = true;

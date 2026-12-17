@@ -131,6 +131,87 @@ export default function TrackOrderPageClient({
   const [negotiationMsg, setNegotiationMsg] = useState('');
   const [submittingQuoteReply, setSubmittingQuoteReply] = useState(false);
   const [customDepositPlan, setCustomDepositPlan] = useState<'80_PERCENT' | '100_PERCENT'>('80_PERCENT');
+  const [payingWithPaystack, setPayingWithPaystack] = useState(false);
+
+  // Auto-verify Paystack payment when redirected back to /track?ref=...&paystack_ref=...
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const paystackRef = url.searchParams.get('paystack_ref') || url.searchParams.get('reference');
+    if (!paystackRef) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/paystack/verify?reference=${encodeURIComponent(paystackRef)}`);
+        const data = await res.json();
+        if (cancelled) return;
+
+        if (data?.verified) {
+          showLocalAlert({
+            title: 'Payment Verified!',
+            body: `Paystack payment (${paystackRef}) confirmed for #${data.orderReference || activeOrder?.order_reference || ''}.`,
+            actionUrl: `/track?ref=${encodeURIComponent(data.orderReference || activeOrder?.order_reference || '')}`,
+            style: 'celebration',
+          });
+          setActiveOrder((prev: any) =>
+            prev
+              ? {
+                  ...prev,
+                  payment_status: data.paymentStatus || prev.payment_status,
+                  status: data.status || prev.status,
+                  amount_paid: data.paymentStatus === '100%_FULLY_PAID' ? prev.total_price : prev.amount_paid,
+                }
+              : prev
+          );
+        } else {
+          showLocalAlert({
+            title: 'Payment Not Verified',
+            body: data?.error || 'Could not confirm your Paystack payment yet. Please refresh in a moment.',
+            style: 'standard',
+          });
+        }
+      } catch {
+        // Ignore transient network errors; webhook will still settle server-side
+      } finally {
+        url.searchParams.delete('paystack_ref');
+        url.searchParams.delete('reference');
+        url.searchParams.delete('trxref');
+        window.history.replaceState({}, '', url.toString());
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showLocalAlert]);
+
+  const handlePayWithPaystack = async (paymentType: 'deposit_80' | 'full_100' | 'balance_settlement') => {
+    if (!activeOrder?.id) return;
+    setPayingWithPaystack(true);
+    try {
+      const res = await fetch('/api/paystack/initialize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: activeOrder.id,
+          orderReference: activeOrder.order_reference,
+          paymentType,
+          email: activeOrder.customer_email || `${String(activeOrder.customer_phone || 'guest').replace(/\D/g, '')}@mktftailoring.com`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.authorizationUrl) {
+        alert(data?.error || 'Could not start Paystack checkout. Please try again.');
+        return;
+      }
+      window.location.href = data.authorizationUrl;
+    } catch (err: any) {
+      alert(err?.message || 'Network error starting Paystack checkout.');
+    } finally {
+      setPayingWithPaystack(false);
+    }
+  };
   const [chatExpanded, setChatExpanded] = useState(false);
 
   const NIGERIAN_STATES = [
@@ -774,6 +855,18 @@ export default function TrackOrderPageClient({
                         </div>
                         <button
                           type="button"
+                          disabled={payingWithPaystack}
+                          onClick={() =>
+                            handlePayWithPaystack(customDepositPlan === '80_PERCENT' ? 'deposit_80' : 'full_100')
+                          }
+                          className="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer disabled:opacity-60"
+                        >
+                          {payingWithPaystack
+                            ? 'Redirecting to Paystack...'
+                            : `Pay ₦${(customDepositPlan === '80_PERCENT' ? Math.round(combinedTotal * 0.8) : combinedTotal).toLocaleString()} Securely with Paystack`}
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setSettleModalOpen(true)}
                           className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer"
                         >
@@ -800,6 +893,16 @@ export default function TrackOrderPageClient({
                     </div>
                   </div>
 
+                  <button
+                    type="button"
+                    disabled={payingWithPaystack}
+                    onClick={() => handlePayWithPaystack('balance_settlement')}
+                    className="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg transition cursor-pointer disabled:opacity-60"
+                  >
+                    {payingWithPaystack
+                      ? 'Redirecting to Paystack...'
+                      : `Pay Balance (₦${remainingBalance.toLocaleString()}) with Paystack`}
+                  </button>
                   <button
                     type="button"
                     onClick={() => setSettleModalOpen(true)}

@@ -7,7 +7,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMobileBackOverlay } from '@/hooks/use-mobile-back-nav';
 import { getGridDensity } from '@/lib/ui/grid-density';
-import { createNewOrderAction, checkReturningCustomerAction, getAtelierSettingsAction, submitOrderWithReceiptAction, submitCustomDesignQuoteAction } from './actions';
+import { createNewOrderAction, checkReturningCustomerAction, getAtelierSettingsAction, submitOrderWithReceiptAction, submitCustomDesignQuoteAction, createPendingPaystackOrderAction } from './actions';
 
 async function compressImageForUpload(file: File, maxDim = 1400, quality = 0.82): Promise<File> {
   if (!file.type.startsWith('image/') || file.size <= 450 * 1024) {
@@ -155,6 +155,58 @@ export default function OrderCatalogClient({
   const [customDesignPreview, setCustomDesignPreview] = useState<string | null>(null);
   const [customDesignNotes, setCustomDesignNotes] = useState('');
   const [paymentPlan, setPaymentPlan] = useState<'80_PERCENT' | '100_PERCENT'>('80_PERCENT');
+  const [payingWithPaystack, setPayingWithPaystack] = useState(false);
+
+  const handlePayOrderWithPaystack = async () => {
+    setPayingWithPaystack(true);
+    try {
+      const pendingRes = await createPendingPaystackOrderAction({
+        customerName,
+        customerPhone,
+        sewingStyleId: selectedStyle?.id,
+        sewingStyleName: selectedStyle?.name,
+        embroideryDesignId: selectedDesign?.id,
+        designCode: selectedDesign?.code,
+        designName: selectedDesign?.name,
+        fabricId: selectedFabric?.id,
+        fabricCode: selectedFabric?.item_code,
+        fabricTitle: selectedFabric?.title,
+        vendorId: selectedFabric?.vendor_id,
+        recipientCategory,
+        yardsOrdered,
+        measurements: measurementValues,
+        totalAmount: totalPrice,
+        paymentPlan,
+      });
+
+      if (!pendingRes?.success || !pendingRes.orderId) {
+        alert(pendingRes?.error || 'Could not prepare order for Paystack checkout.');
+        return;
+      }
+
+      const initRes = await fetch('/api/paystack/initialize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: pendingRes.orderId,
+          orderReference: pendingRes.orderReference,
+          paymentType: paymentPlan === '80_PERCENT' ? 'deposit_80' : 'full_100',
+          email: `${String(customerPhone || 'guest').replace(/\D/g, '')}@mktftailoring.com`,
+        }),
+      });
+      const initData = await initRes.json();
+      if (!initRes.ok || !initData?.authorizationUrl) {
+        alert(initData?.error || 'Could not start Paystack checkout.');
+        return;
+      }
+
+      window.location.href = initData.authorizationUrl;
+    } catch (err: any) {
+      alert(err?.message || 'Network error starting Paystack checkout.');
+    } finally {
+      setPayingWithPaystack(false);
+    }
+  };
 
   // Measurements Map: { [measurement_definition_id]: integerString }
   const [measurements, setMeasurements] = useState<Record<string, string>>({});
@@ -2732,6 +2784,16 @@ export default function OrderCatalogClient({
               </div>
             </div>
 
+            <button
+              type="button"
+              disabled={payingWithPaystack}
+              onClick={handlePayOrderWithPaystack}
+              className="w-full py-3.5 px-4 mb-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer disabled:opacity-60"
+            >
+              {payingWithPaystack
+                ? 'Redirecting to Paystack...'
+                : `Pay ₦${(paymentPlan === '80_PERCENT' ? Math.round(totalPrice * 0.8) : totalPrice).toLocaleString()} Securely with Paystack`}
+            </button>
             {/* Upload Receipt Section */}
             <div style={{ marginBottom: '20px' }}>
               <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 800, color: '#0f172a', marginBottom: '8px' }}>

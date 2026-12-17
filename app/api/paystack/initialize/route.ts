@@ -1,75 +1,77 @@
-import { NextResponse } from 'next/server';
-import { createClient } from '@/utils/supabase-server';
-import { initializePaystackPayment } from '@/lib/paystack';
-import { isUuid } from '@/lib/security/auth-guards';
+import { NextResponse } from "next/server";
+import { initializePaystackPayment } from "@/lib/paystack";
+import { getServiceSupabase, type PaystackPaymentType } from "@/lib/paystack-settle";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const orderId = String(body.orderId || '').trim();
-    const email = String(body.email || '').trim();
+    const orderIdOrRef = String(body?.orderId || body?.orderReference || "").trim();
+    const paymentType = (body?.paymentType || "deposit_80") as PaystackPaymentType;
+    const customerEmail = String(body?.email || "").trim() || "customer@mktftailoring.com";
 
-    if (!orderId || !email) {
-      return NextResponse.json({ error: 'orderId and email are required.' }, { status: 400 });
+    if (!orderIdOrRef) {
+      return NextResponse.json({ error: "orderId or orderReference is required." }, { status: 400 });
     }
 
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const supabase = getServiceSupabase();
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderIdOrRef);
 
-    const baseQuery = supabase
-      .from('orders')
-      .select('id, order_reference, customer_id, total_price, payment_status');
-    const { data: order, error } = await (isUuid(orderId)
-      ? baseQuery.eq('id', orderId)
-      : baseQuery.eq('order_reference', orderId)
-    ).single();
+    const { data: order, error } = await supabase
+      .from("orders")
+      .select("id, order_reference, total_price, amount_paid, payment_status, is_custom_design, quote_status")
+      .eq(isUuid ? "id" : "order_reference", orderIdOrRef)
+      .maybeSingle();
 
     if (error || !order) {
-      return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
+      return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
 
-    if (order.customer_id && (!user || user.id !== order.customer_id)) {
-      return NextResponse.json({ error: 'Unauthorized: Order belongs to another account.' }, { status: 403 });
+    const totalPrice = Number(order.total_price || 0);
+    const amountPaid = Number(order.amount_paid || 0);
+    if (totalPrice <= 0) {
+      return NextResponse.json({ error: "Order total is not finalized yet." }, { status: 400 });
     }
 
-    if (order.payment_status === 'paid' || order.payment_status === '100%_FULLY_PAID') {
-      return NextResponse.json({ error: 'Order is already paid.' }, { status: 400 });
+    let amountNgn = 0;
+    if (paymentType === "balance_settlement") {
+      amountNgn = Math.max(0, totalPrice - amountPaid);
+      if (amountNgn <= 0) {
+        return NextResponse.json({ error: "This order is already fully paid." }, { status: 400 });
+      }
+    } else if (paymentType === "deposit_80") {
+      amountNgn = Math.round(totalPrice * 0.8);
+    } else {
+      amountNgn = totalPrice;
     }
 
-    const amountNgn = Number(order.total_price || 0);
-    if (amountNgn <= 0) {
-      return NextResponse.json({ error: 'Invalid order amount.' }, { status: 400 });
-    }
+    const reference = `MKTF-${order.order_reference}-${paymentType.toUpperCase()}-${Date.now()}`;
+    const origin = request.headers.get("origin") || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    const callbackUrl = `${origin}/track?ref=${encodeURIComponent(order.order_reference)}&paystack_ref=${encodeURIComponent(reference)}`;
 
-    const reference = `MKTF-${order.order_reference || order.id.slice(0, 8)}-${Date.now()}`;
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-
-    const paystack = await initializePaystackPayment({
-      email,
+    const init = await initializePaystackPayment({
+      email: customerEmail,
       amountNgn,
       reference,
-      callbackUrl: `${appUrl}/track?ref=${encodeURIComponent(order.order_reference || order.id)}&paid=1`,
+      callbackUrl,
       metadata: {
-        order_id: order.id,
-        order_reference: order.order_reference,
+        orderId: order.id,
+        orderReference: order.order_reference,
+        paymentType,
+        isCustomQuoteDeposit: Boolean(order.is_custom_design && paymentType !== "balance_settlement"),
       },
     });
 
     await supabase
-      .from('orders')
+      .from("orders")
       .update({ paystack_reference: reference })
-      .eq('id', order.id);
+      .eq("id", order.id);
 
     return NextResponse.json({
-      authorization_url: paystack.authorization_url,
-      reference: paystack.reference,
+      authorizationUrl: init.authorization_url,
+      reference: init.reference,
+      amountNgn,
     });
   } catch (err: any) {
-    return NextResponse.json(
-      { error: err?.message || 'Failed to initialize Paystack payment.' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: err?.message || "Failed to initialize Paystack payment." }, { status: 500 });
   }
 }
