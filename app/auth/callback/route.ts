@@ -12,14 +12,18 @@ export async function GET(request: Request) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error && data.user) {
-      // Ensure the profile row exists upon email confirmation
-      await supabase.from('profiles').upsert({
-        id: data.user.id,
-        email: data.user.email,
-        full_name: data.user.user_metadata?.full_name || 'New Tailor Partner',
-        role: 'customer',
-        is_active: true,
-      });
+      // Create a default customer profile ONLY if one does not already exist.
+      // Never overwrite an existing admin/staff/vendor role on login.
+      await supabase.from('profiles').upsert(
+        {
+          id: data.user.id,
+          email: data.user.email,
+          full_name: data.user.user_metadata?.full_name || 'New Tailor Partner',
+          role: 'customer',
+          is_active: true,
+        },
+        { onConflict: 'id', ignoreDuplicates: true }
+      );
 
       return NextResponse.redirect(`${origin}${next}`);
     }

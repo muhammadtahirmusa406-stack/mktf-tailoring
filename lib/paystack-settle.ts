@@ -19,16 +19,26 @@ export async function settleVerifiedPaystackTransaction(params: {
   metadata?: Record<string, any>;
 }) {
   const { reference, amountNgn, currency, metadata } = params;
-  if (!reference || currency.toUpperCase() !== "NGN" || amountNgn <= 0) {
+  if (
+    !reference ||
+    typeof currency !== "string" ||
+    currency.toUpperCase() !== "NGN" ||
+    !Number.isFinite(amountNgn) ||
+    amountNgn <= 0
+  ) {
     return { settled: false, reason: "Invalid reference, currency, or amount." };
   }
 
   const supabase = getServiceSupabase();
-  const orderId = metadata?.orderId as string | undefined;
-  const paymentType = (metadata?.paymentType as PaystackPaymentType) || "full_100";
+  const orderId = typeof metadata?.orderId === "string" ? metadata.orderId : undefined;
+  const rawPaymentType = String(metadata?.paymentType || "full_100");
+  const paymentType: PaystackPaymentType =
+    rawPaymentType === "deposit_80" || rawPaymentType === "balance_settlement"
+      ? rawPaymentType
+      : "full_100";
 
   // Find order by metadata.orderId first (handles balance settlements), fallback to paystack_reference
-  let query = supabase
+  const query = supabase
     .from("orders")
     .select(
       "id, order_reference, total_price, amount_paid, payment_status, status, vendor_id, child_shop_id, fabric_handover_pin, fabric_amount_ngn, payment_verification_data"
@@ -79,7 +89,7 @@ export async function settleVerifiedPaystackTransaction(params: {
     if (amountNgn + 1 < expectedDeposit) {
       return { settled: false, reason: `Underpaid deposit: got ₦${amountNgn}, expected ₦${expectedDeposit}.` };
     }
-    nextAmountPaid = amountNgn;
+    nextAmountPaid = Math.max(currentPaid, amountNgn);
     nextPaymentStatus = amountNgn >= totalPrice ? "100%_FULLY_PAID" : "80%_DEPOSIT_PAID";
     if (["NEW", "PENDING_QUOTE", "QUOTE_ACCEPTED"].includes(String(order.status || "").toUpperCase())) {
       nextStatus = "CUTTING";
@@ -133,7 +143,11 @@ export async function settleVerifiedPaystackTransaction(params: {
     updatePayload.quote_status = "DEPOSIT_PAID";
   }
 
-  await supabase.from("orders").update(updatePayload).eq("id", order.id);
+  const { error: updateError } = await supabase.from("orders").update(updatePayload).eq("id", order.id);
+  if (updateError) {
+    console.error("[settleVerifiedPaystackTransaction] Failed to update order:", updateError.message);
+    return { settled: false, reason: "Failed to persist payment settlement." };
+  }
 
   // Notify Admins, Branch Shop, and Fabric Vendor via service role (works even when webhook fires with no session cookie)
   const { data: admins } = await supabase

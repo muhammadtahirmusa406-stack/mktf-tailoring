@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { sendBatchNotifications, resolveOrderPartyUserIds, notifyNegotiationAcceptedToBothParties } from '@/lib/notifications/send-notification';
+import { validateImageUpload } from '@/lib/security/file-upload';
 
 export async function settleBalanceWithReceiptAction(formData: FormData) {
   try {
@@ -96,15 +97,18 @@ export async function settleBalanceWithReceiptAction(formData: FormData) {
 
     // Upload receipt screenshot to Supabase Storage
     let finalReceiptUrl = '';
-    if (file && typeof file.arrayBuffer === 'function') {
-      const fileExt = file.name.split('.').pop() || 'png';
-      const fileName = `final_receipt_${order.order_reference}_${Date.now()}.${fileExt}`;
+    if (file && typeof file.arrayBuffer === 'function' && file.size > 0) {
+      const imgCheck = validateImageUpload(file, { label: 'Receipt image' });
+      if (!imgCheck.ok) {
+        return { success: false, error: imgCheck.error };
+      }
+      const fileName = `final_receipt_${order.order_reference}_${Date.now()}.${imgCheck.ext}`;
       const buffer = Buffer.from(await file.arrayBuffer());
 
       const { data: uploadData, error: uploadErr } = await supabase.storage
         .from('receipts')
         .upload(fileName, buffer, {
-          contentType: file.type || 'image/png',
+          contentType: imgCheck.contentType,
           upsert: true,
         });
 
@@ -256,10 +260,10 @@ export async function respondToCustomQuoteAction(params: {
       }
       const fabricBase = Number(existingOrder.fabric_amount_ngn ?? 0);
       const baseCharges = sewingBase + fabricBase;
-      const acceptedDesignAmount =
-        Number(existingOrder.design_price_at_order) > 0
-          ? Number(existingOrder.design_price_at_order)
-          : Number(params.proposedPrice || 0);
+      const acceptedDesignAmount = Number(existingOrder.design_price_at_order || 0);
+      if (acceptedDesignAmount <= 0) {
+        return { success: false, error: 'Cannot accept quote: no atelier quote price is set on this order.' };
+      }
 
       const currentTotal = Number(existingOrder.total_price || 0);
       combinedTotal =
@@ -284,10 +288,10 @@ export async function respondToCustomQuoteAction(params: {
     }
 
     if (params.action === 'accept_quote' && existingOrder) {
-      const acceptedDesignAmount =
-        Number(existingOrder.design_price_at_order) > 0
-          ? Number(existingOrder.design_price_at_order)
-          : Number(params.proposedPrice || 0);
+      const acceptedDesignAmount = Number(existingOrder.design_price_at_order || 0);
+      if (acceptedDesignAmount <= 0) {
+        return { success: false, error: 'Cannot accept quote: no atelier quote price is set on this order.' };
+      }
       await notifyNegotiationAcceptedToBothParties({
         orderIdOrRef: existingOrder.id,
         agreedDesignPrice: acceptedDesignAmount,
@@ -373,13 +377,16 @@ export async function payAcceptedCustomQuoteAction(formData: FormData) {
     }
 
     let receiptUrl = '';
-    if (file && typeof file.arrayBuffer === 'function') {
-      const fileExt = file.name.split('.').pop() || 'png';
-      const fileName = `custom_deposit_${order.order_reference}_${Date.now()}.${fileExt}`;
+    if (file && typeof file.arrayBuffer === 'function' && file.size > 0) {
+      const imgCheck = validateImageUpload(file, { label: 'Receipt image' });
+      if (!imgCheck.ok) {
+        return { success: false, error: imgCheck.error };
+      }
+      const fileName = `custom_deposit_${order.order_reference}_${Date.now()}.${imgCheck.ext}`;
       const buffer = Buffer.from(await file.arrayBuffer());
       const { data: uploadData, error: uploadErr } = await supabase.storage
         .from('receipts')
-        .upload(fileName, buffer, { contentType: file.type || 'image/png', upsert: true });
+        .upload(fileName, buffer, { contentType: imgCheck.contentType, upsert: true });
 
       if (!uploadErr && uploadData) {
         const { data: pub } = supabase.storage.from('receipts').getPublicUrl(uploadData.path);

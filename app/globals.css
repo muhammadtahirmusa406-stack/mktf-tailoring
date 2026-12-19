@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --foundation-primary: #0f6b3e;
+  --foundation-accent: #ea580c;
   --background: #f8fafc;
   --foreground: #0f172a;
   --card: #ffffff;
@@ -24,6 +26,11 @@
   --warning-bg: #fef3c7;
   --warning-text: #92400e;
   --warning-border: #fde047;
+}
+
+@theme inline {
+  --color-foundation-primary: var(--foundation-primary);
+  --color-foundation-accent: var(--foundation-accent);
 }
 
 html, body {

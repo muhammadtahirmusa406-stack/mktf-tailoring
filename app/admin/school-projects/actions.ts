@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/security/auth-guards';
+import { validateImageUpload } from '@/lib/security/file-upload';
 import { sendAppNotification } from '@/lib/notifications/send-notification';
 
 // 1. Create a School Project
@@ -23,13 +24,16 @@ export async function createSchoolProjectAction(formData: FormData) {
     let sampleImageUrl: string | null = null;
 
     if (imageFile && imageFile.size > 0 && typeof imageFile.name === 'string') {
+      const imgCheck = validateImageUpload(imageFile, { label: 'Uniform sample image' });
+      if (!imgCheck.ok) {
+        return { success: false, error: imgCheck.error };
+      }
       try {
-        const ext = imageFile.name.split('.').pop() || 'jpg';
-        const filePath = `school-samples/${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
+        const filePath = `school-samples/${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${imgCheck.ext}`;
 
         const { error: uploadError } = await supabase.storage
           .from('order-attachments')
-          .upload(filePath, imageFile, { upsert: true });
+          .upload(filePath, imageFile, { contentType: imgCheck.contentType, upsert: true });
 
         if (!uploadError) {
           const { data: publicData } = supabase.storage

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { initiateDealerTransfer } from '@/lib/paystack';
 import { isUuid, requireStaff } from '@/lib/security/auth-guards';
+import { timingSafeStringEqual } from '@/lib/security/safe-redirect';
 import { sendAppNotification, sendBatchNotifications, resolveOrderPartyUserIds } from '@/lib/notifications/send-notification';
 
 export async function updateShopOrderStatusAction(
@@ -103,7 +104,8 @@ export async function updateShopOrderStatusAction(
   }
 }
 
-function calculateVendorNetPayout(grossAmountNgn: number, commissionRate = Number(process.env.MKTF_VENDOR_COMMISSION_RATE ?? 0.05)) {
+function calculateVendorNetPayout(grossAmountNgn: number, rawRate = Number(process.env.MKTF_VENDOR_COMMISSION_RATE ?? 0.05)) {
+  const commissionRate = Number.isFinite(rawRate) ? Math.min(0.5, Math.max(0, rawRate)) : 0.05;
   const gross = Math.max(0, Math.round(grossAmountNgn));
   const commission = Math.round(gross * commissionRate);
   const transferFee = gross <= 5000 ? 10 : gross <= 50000 ? 25 : 50;
@@ -172,8 +174,12 @@ export async function confirmFabricHandoverAction(params: {
       return { success: true, payoutTriggered: false, message: 'Fabric handover was already confirmed.' };
     }
 
-    const pinMatches = Boolean(order.fabric_handover_pin) && order.fabric_handover_pin === submittedPin;
-    const tokenMatches = Boolean(order.fabric_handover_token) && order.fabric_handover_token === submittedToken;
+    const pinMatches =
+      Boolean(order.fabric_handover_pin) &&
+      timingSafeStringEqual(String(order.fabric_handover_pin), submittedPin);
+    const tokenMatches =
+      Boolean(order.fabric_handover_token) &&
+      timingSafeStringEqual(String(order.fabric_handover_token), submittedToken);
 
     if (!pinMatches && !tokenMatches) {
       return { success: false, error: 'Invalid Handover PIN or QR code. Please check the dealer tag.' };

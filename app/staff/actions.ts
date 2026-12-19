@@ -3,6 +3,7 @@
 import { createClient } from '@/utils/supabase-server';
 import { redirect } from 'next/navigation';
 import { checkLoginBruteForce, recordLoginAttempt } from '@/lib/security/brute-force-guard';
+import { timingSafeStringEqual } from '@/lib/security/safe-redirect';
 
 export async function loginStaffAction(
   formData: FormData
@@ -144,8 +145,8 @@ export async function registerChildShopAction(formData: FormData) {
       return { success: false, error: 'All fields are required.' };
     }
 
-    const expectedKey = process.env.STAFF_REGISTRATION_KEY || '@MKTF2026';
-    if (secretCode !== expectedKey) {
+    const expectedKey = process.env.STAFF_REGISTRATION_KEY;
+    if (!expectedKey || !timingSafeStringEqual(secretCode, expectedKey)) {
       return { success: false, error: 'Invalid MKTF Master Access Key. Contact Master HQ.' };
     }
 
@@ -179,7 +180,7 @@ export async function registerChildShopAction(formData: FormData) {
           is_active: true,
           updated_at: new Date().toISOString(),
         },
-        { onConflict: 'id' }
+        { onConflict: 'id', ignoreDuplicates: true }
       );
 
     if (profileError) {

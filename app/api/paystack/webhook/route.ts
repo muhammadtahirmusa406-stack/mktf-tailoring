@@ -11,15 +11,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid Paystack signature." }, { status: 401 });
     }
 
-    const event = JSON.parse(rawBody);
+    let event: { event?: string; data?: Record<string, any> };
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+    }
+
     const supabase = getServiceSupabase();
 
     if (event.event === "charge.success") {
       const data = event.data;
       await settleVerifiedPaystackTransaction({
-        reference: data?.reference,
+        reference: String(data?.reference || ""),
         amountNgn: Number(data?.amount || 0) / 100,
-        currency: String(data?.currency || "NGN"),
+        currency: String(data?.currency || "").toUpperCase(),
         metadata: data?.metadata,
       });
     } else if (event.event === "transfer.success") {
@@ -44,7 +50,8 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ received: true });
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message || "Webhook processing failed." }, { status: 500 });
+  } catch (err) {
+    console.error("[paystack/webhook] Error:", err);
+    return NextResponse.json({ error: "Webhook processing failed." }, { status: 500 });
   }
 }

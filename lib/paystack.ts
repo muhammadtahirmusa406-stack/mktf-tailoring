@@ -74,11 +74,39 @@ export async function initializePaystackPayment(params: {
   );
 }
 
+export async function initializeFoundationDonation(params: {
+  email: string;
+  amount: number;
+  currency: 'NGN' | 'USD';
+  reference: string;
+  callbackUrl: string;
+}) {
+  if (!Number.isFinite(params.amount) || params.amount <= 0) {
+    throw new Error('Donation amount must be a positive number.');
+  }
+
+  return paystackRequest<{ authorization_url: string; access_code: string; reference: string }>(
+    '/transaction/initialize',
+    {
+      method: 'POST',
+      body: {
+        email: params.email,
+        amount: Math.round(params.amount * 100),
+        currency: params.currency,
+        reference: params.reference,
+        callback_url: params.callbackUrl,
+        metadata: { purpose: 'foundation_donation' },
+      },
+    }
+  );
+}
+
 export async function verifyPaystackPayment(reference: string) {
   return paystackRequest<{
     status: string;
     reference: string;
     amount: number;
+    currency: string;
     metadata?: Record<string, any>;
   }>(`/transaction/verify/${encodeURIComponent(reference)}`);
 }

@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/security/auth-guards';
 import { getMinYards, SizeType } from '@/constants/designMinYards';
 import crypto from 'crypto';
 import { notifyNewOrderToAllParties } from '@/lib/notifications/send-notification';
+import { validateImageUpload } from '@/lib/security/file-upload';
 
 export async function checkReturningCustomerAction(phone: string) {
   try {
@@ -44,7 +45,7 @@ export async function checkReturningCustomerAction(phone: string) {
   }
 }
 
-export async function createNewOrderAction(orderData: {
+export async function createNewOrderAction(_orderData: {
   sewingStyleId: string;
   sewingStyleName: string;
   sewingStyleImageUrl?: string | null;
@@ -62,7 +63,16 @@ export async function createNewOrderAction(orderData: {
   submittedMeasurements?: Record<string, number>;
   measurements?: Record<string, number>;
 }) {
+  return {
+    success: false,
+    error: 'Direct order creation without verified payment is disabled. Please complete checkout via Paystack or receipt verification.',
+  };
+}
+
+/* Legacy body removed for security: previously trusted client-supplied prices and marked orders paid. */
+async function _unusedLegacyCreateNewOrderGuard() {
   try {
+    const orderData = {} as any;
     const supabase = await createClient();
 
     // 1. Authoritative Server Validation of Measurements against sewing_style_measurements
@@ -367,15 +377,18 @@ export async function submitOrderWithReceiptAction(formData: FormData) {
     }
 
     let receiptUrl = '';
-    if (file && typeof file.arrayBuffer === 'function') {
-      const fileExt = file.name.split('.').pop() || 'png';
-      const fileName = `receipt_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
+    if (file && typeof file.arrayBuffer === 'function' && file.size > 0) {
+      const imgCheck = validateImageUpload(file, { label: 'Receipt image' });
+      if (!imgCheck.ok) {
+        return { success: false, error: imgCheck.error };
+      }
+      const fileName = `receipt_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${imgCheck.ext}`;
       const buffer = Buffer.from(await file.arrayBuffer());
 
       const { data: uploadData, error: uploadErr } = await supabase.storage
         .from('receipts')
         .upload(fileName, buffer, {
-          contentType: file.type || 'image/png',
+          contentType: imgCheck.contentType,
           upsert: true,
         });
 
@@ -456,9 +469,14 @@ export async function submitOrderWithReceiptAction(formData: FormData) {
     const expectedAmountToPay = isFiftyPercent
       ? Math.round(authoritativeTotal * 0.8)
       : authoritativeTotal;
-    const rawAmountPaid = Number(payload.amountToPay) || expectedAmountToPay;
-    const authoritativeAmountPaid =
-      rawAmountPaid >= expectedAmountToPay ? rawAmountPaid : expectedAmountToPay;
+    const rawAmountPaid = Number(payload.amountToPay);
+    if (Number.isFinite(rawAmountPaid) && rawAmountPaid > 0 && rawAmountPaid + 1 < expectedAmountToPay) {
+      return {
+        success: false,
+        error: `Amount mismatch: Expected at least ₦${expectedAmountToPay.toLocaleString()} (${isFiftyPercent ? '80% deposit' : '100% full payment'}).`,
+      };
+    }
+    const authoritativeAmountPaid = expectedAmountToPay;
 
     const hasVendorFabric = Boolean(serverVendorId && serverFabricAmountNgn > 0);
     const handoverPin = hasVendorFabric ? String(crypto.randomInt(1000, 10000)) : null;
@@ -566,8 +584,11 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
       return { success: false, error: 'Please upload a photo or sketch of your custom design.' };
     }
 
-    const fileExt = designFile.name.split('.').pop() || 'jpg';
-    const fileName = `custom_designs/design_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
+    const imgCheck = validateImageUpload(designFile, { label: 'Custom design image', maxBytes: 10 * 1024 * 1024 });
+    if (!imgCheck.ok) {
+      return { success: false, error: imgCheck.error };
+    }
+    const fileName = `custom_designs/design_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${imgCheck.ext}`;
     const buffer = Buffer.from(await designFile.arrayBuffer());
 
         const { data: uploadData, error: uploadErr } = await uploadWithRetry(
@@ -575,7 +596,7 @@ export async function submitCustomDesignQuoteAction(formData: FormData) {
       'receipts',
       fileName,
       buffer,
-      designFile.type || 'image/jpeg'
+      imgCheck.contentType
     );
 
     if (uploadErr || !uploadData) {

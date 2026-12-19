@@ -1,4 +1,25 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Alhawariyyun Foundation scaffold
+
+This repository already contains an MKTF Tailoring application. The foundation components and brand tokens are scaffolded separately; existing routes and shared service integrations remain unchanged. The root PWA manifest now identifies Alhawariyyun Foundation, as requested. The foundation components are not yet mounted on a route.
+
+## Foundation assets
+
+- Replace the logo slot at `public/images/logo.png` with the foundation logo.
+- Add outreach photos under `public/images/gallery/` and list them in `lib/constants.ts`.
+- Replace `public/images/pwa-icon-192.svg` and `public/images/pwa-icon-512.svg` with final PWA icons.
+
+## Environment variables
+
+Create `.env.local` for local development. Keep the Paystack secret server-only; never prefix it with `NEXT_PUBLIC_`.
+
+```env
+PAYSTACK_SECRET_KEY=sk_test_replace_me
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+# Or use NEXT_PUBLIC_SUPABASE_ANON_KEY for an existing Supabase project.
+```
+
+The existing `lib/paystack.ts` and `lib/supabase/client.ts` are already used by tailoring functionality. `initializeFoundationDonation` is a server-side Paystack initializer for future use; donation processing and form persistence are not wired to the UI by this scaffold. Connect them to foundation-specific server actions and database tables before accepting submissions.
 
 ## Getting Started
 

@@ -31,11 +31,12 @@ export async function approveShopApplicationAction(formData: FormData) {
     throw new Error(`Failed to activate workshop: ${shopError.message}`);
   }
 
-  // 2. Elevate user role to child_shop
+  // 2. Elevate user role to child_shop (never downgrade an admin/master_admin)
   const { error: profileError } = await supabase
     .from('profiles')
     .update({ role: 'child_shop', is_active: true })
-    .eq('id', ownerProfileId);
+    .eq('id', ownerProfileId)
+    .not('role', 'in', '("admin","master_admin")');
 
   if (profileError) {
     console.error('Error elevating profile in Supabase:', profileError.message);
@@ -98,12 +99,13 @@ export async function rejectShopApplicationAction(formData: FormData) {
     throw new Error(`Failed to decline application: ${delError.message}`);
   }
 
-  // Reset applicant profile role to customer
+  // Reset applicant profile role to customer (never downgrade an admin/master_admin)
   if (shop?.owner_profile_id) {
     await supabase
       .from('profiles')
       .update({ role: 'customer' })
-      .eq('id', shop.owner_profile_id);
+      .eq('id', shop.owner_profile_id)
+      .not('role', 'in', '("admin","master_admin")');
   }
 
   console.log(`Successfully declined and removed shop application: ${shopId}`);

@@ -9,6 +9,21 @@ export type ActionResult = {
   error?: string;
 };
 
+const ALLOWED_ORDER_STATUSES = new Set([
+  'NEW',
+  'PENDING_QUOTE',
+  'QUOTE_SENT',
+  'QUOTE_ACCEPTED',
+  'CUTTING',
+  'EMBROIDERY',
+  'SEWING',
+  'READY FOR PICKUP',
+  'READY',
+  'COMPLETED',
+  'DELIVERED',
+  'CANCELLED',
+]);
+
 // 1. Update Order Lifecycle Status (Callable from JS)
 export async function updateOrderStatusAction(
   orderId: string,
@@ -16,6 +31,11 @@ export async function updateOrderStatusAction(
 ): Promise<ActionResult> {
   if (!orderId || !nextStatus) {
     return { success: false, error: 'Order reference and target status are required.' };
+  }
+
+  const normalizedCheck = nextStatus.trim().toUpperCase();
+  if (!ALLOWED_ORDER_STATUSES.has(normalizedCheck)) {
+    return { success: false, error: `Invalid order status: ${nextStatus}` };
   }
 
   const auth = await requireStaff();
@@ -317,7 +337,7 @@ export async function bulkAdvanceOrdersAction(
 export async function bulkUpdateOrderStatusAction(formData: FormData): Promise<void> {
   const rawRefs = (formData.get('orderRefs') as string || '').trim();
   const targetStatus = (formData.get('status') as string || '').trim();
-  if (!rawRefs) return;
+  if (!rawRefs || !ALLOWED_ORDER_STATUSES.has(targetStatus.toUpperCase())) return;
 
   const refs = rawRefs.split(',').map((r) => r.trim()).filter(Boolean);
   const auth = await requireAdmin();
@@ -396,7 +416,7 @@ export async function sendCustomQuoteAction(
   quotedDesignPrice: number,
   note?: string
 ): Promise<{ success: boolean; error?: string; combinedTotal?: number; baseCharges?: number }> {
-  if (!orderId || !quotedDesignPrice || quotedDesignPrice <= 0) {
+  if (!orderId || !Number.isFinite(quotedDesignPrice) || quotedDesignPrice <= 0) {
     return { success: false, error: 'Please enter a valid custom design quote greater than ₦0.' };
   }
 

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/security/auth-guards';
+import { validateImageUpload } from '@/lib/security/file-upload';
 
 // 1. Add or Update Single Sewing Cut / Style (Upsert on name)
 export async function addSewingStyleAction(formData: FormData) {
@@ -17,12 +18,15 @@ export async function addSewingStyleAction(formData: FormData) {
   let imageUrl: string | null = null;
 
   if (file && file.size > 0) {
-    const fileExt = file.name.split('.').pop() || 'jpg';
-    const fileName = `styles/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+    const imgCheck = validateImageUpload(file, { label: 'Style image' });
+    if (!imgCheck.ok) {
+      throw new Error(imgCheck.error);
+    }
+    const fileName = `styles/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${imgCheck.ext}`;
 
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from('catalog')
-      .upload(fileName, file, { upsert: true });
+      .upload(fileName, file, { contentType: imgCheck.contentType, upsert: true });
 
     if (!uploadError && uploadData) {
       const { data: { publicUrl } } = supabase.storage
@@ -80,12 +84,15 @@ export async function addDesignBatchAction(formData: FormData) {
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     if (file && file.size > 0) {
-      const fileExt = file.name.split('.').pop() || 'jpg';
-      const fileName = `designs/${Date.now()}-${i}-${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
+      const imgCheck = validateImageUpload(file, { label: `Design image #${i + 1}` });
+      if (!imgCheck.ok) {
+        throw new Error(imgCheck.error);
+      }
+      const fileName = `designs/${Date.now()}-${i}-${Math.random().toString(36).substring(2, 7)}.${imgCheck.ext}`;
 
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('catalog')
-        .upload(fileName, file, { upsert: true });
+        .upload(fileName, file, { contentType: imgCheck.contentType, upsert: true });
 
       let publicUrl: string | null = null;
       if (!uploadError && uploadData) {
@@ -174,13 +181,17 @@ export async function bulkUploadFilesAction(formData: FormData) {
     const uploaded = [];
     for (const file of files) {
       if (file.size === 0) continue;
-      const fileExt = file.name.split('.').pop() || 'jpg';
+      const imgCheck = validateImageUpload(file, { label: file.name || 'Design image' });
+      if (!imgCheck.ok) {
+        console.warn('Rejected invalid bulk upload file:', imgCheck.error);
+        continue;
+      }
       const baseName = file.name.replace(/\.[^/.]+$/, '');
-      const path = `bulk/${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
+      const path = `bulk/${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${imgCheck.ext}`;
 
       const { data: uploadData, error: uploadErr } = await supabase.storage
         .from('catalog')
-        .upload(path, file, { upsert: true });
+        .upload(path, file, { contentType: imgCheck.contentType, upsert: true });
 
       if (uploadErr) {
         console.error('File upload error:', uploadErr);

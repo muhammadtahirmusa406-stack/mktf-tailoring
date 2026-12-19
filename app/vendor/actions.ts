@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { requireVendor } from '@/lib/security/auth-guards';
+import { validateImageUpload } from '@/lib/security/file-upload';
 import { revalidatePath } from 'next/cache';
 import { getAllAdminUserIds, sendBatchNotifications } from '@/lib/notifications/send-notification';
 import { listNigerianBanks, resolveNigerianBankAccount, createTransferRecipient } from '@/lib/paystack';
@@ -107,12 +108,15 @@ export async function uploadMarketplaceItemAction(
   const itemCodes: string[] = [];
 
   for (const file of files) {
-    const fileExt = file.name.split('.').pop() || 'jpg';
-    const filePath = `vendors/${vendor.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
+    const imgCheck = validateImageUpload(file, { label: file.name || 'Product photo' });
+    if (!imgCheck.ok) {
+      return { success: false, error: imgCheck.error };
+    }
+    const filePath = `vendors/${vendor.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${imgCheck.ext}`;
 
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from('catalog')
-      .upload(filePath, file, { upsert: true });
+      .upload(filePath, file, { contentType: imgCheck.contentType, upsert: true });
 
     if (uploadError || !uploadData) {
       return {
@@ -202,16 +206,16 @@ export async function uploadVendorLogoAction(
   if (!vendor) return { success: false, error: 'Vendor profile not found.' };
 
   const file = formData.get('logo') as File | null;
-  if (!file || file.size === 0) {
-    return { success: false, error: 'Please select a logo image.' };
+  const imgCheck = validateImageUpload(file, { label: 'Logo image', maxBytes: 4 * 1024 * 1024 });
+  if (!imgCheck.ok || !file) {
+    return { success: false, error: imgCheck.ok ? 'Please select a logo image.' : imgCheck.error };
   }
 
-  const fileExt = file.name.split('.').pop() || 'png';
-  const filePath = `vendors/${vendor.id}/logo-${Date.now()}.${fileExt}`;
+  const filePath = `vendors/${vendor.id}/logo-${Date.now()}.${imgCheck.ext}`;
 
   const { data: uploadData, error: uploadError } = await supabase.storage
     .from('catalog')
-    .upload(filePath, file, { upsert: true });
+    .upload(filePath, file, { contentType: imgCheck.contentType, upsert: true });
 
   if (uploadError || !uploadData) {
     return { success: false, error: `Logo upload failed: ${uploadError?.message || 'Unknown error'}` };
@@ -348,6 +352,8 @@ export async function saveVendorBankAccountAction(params: {
       bankCode: params.bankCode,
     });
 
+    const safePayoutMode = params.payoutMode === 'daily_batch' ? 'daily_batch' : 'instant';
+
     // 3. Save to vendor_partners
     const { error } = await supabase
       .from('vendor_partners')
@@ -357,7 +363,7 @@ export async function saveVendorBankAccountAction(params: {
         account_number: resolved.account_number,
         account_name: resolved.account_name,
         paystack_recipient_code: recipient.recipient_code,
-        payout_mode: params.payoutMode || 'instant',
+        payout_mode: safePayoutMode,
       })
       .eq('owner_profile_id', user.id);
 

@@ -25,7 +25,8 @@ export default async function ChildShopDashboardPage({
     .eq('id', user.id)
     .single();
 
-  const isAdmin = profile?.role === 'admin' || profile?.role === 'MASTER_ADMIN';
+  const normalizedRole = (profile?.role || '').toLowerCase();
+  const isAdmin = normalizedRole === 'admin' || normalizedRole === 'master_admin';
 
   if (!isAdmin) {
     const { data: vendorProfile } = await supabase

@@ -7,7 +7,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMobileBackOverlay } from '@/hooks/use-mobile-back-nav';
 import { getGridDensity } from '@/lib/ui/grid-density';
-import { createNewOrderAction, checkReturningCustomerAction, getAtelierSettingsAction, submitOrderWithReceiptAction, submitCustomDesignQuoteAction, createPendingPaystackOrderAction } from './actions';
+import { checkReturningCustomerAction, getAtelierSettingsAction, submitOrderWithReceiptAction, submitCustomDesignQuoteAction, createPendingPaystackOrderAction } from './actions';
 
 async function compressImageForUpload(file: File, maxDim = 1400, quality = 0.82): Promise<File> {
   if (!file.type.startsWith('image/') || file.size <= 450 * 1024) {
@@ -172,9 +172,9 @@ export default function OrderCatalogClient({
         fabricCode: selectedFabric?.item_code,
         fabricTitle: selectedFabric?.title,
         vendorId: selectedFabric?.vendor_id,
-        recipientCategory,
+        recipientCategory: yardageSizeType,
         yardsOrdered,
-        measurements: measurementValues,
+        measurements,
         totalAmount: totalPrice,
         paymentPlan,
       });

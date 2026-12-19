@@ -47,11 +47,18 @@ export default async function handler(
   const body = req.body as Partial<CreateOrderBody>;
   const { vendor_id, fabric_id, design, size_type, yards_ordered } = body;
   const customer_id = user.id;
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   if (!vendor_id || !fabric_id || !design || !size_type) {
     return res.status(400).json({
       error:
         "Missing required fields: vendor_id, fabric_id, design, and size_type are required.",
+    });
+  }
+
+  if (!UUID_RE.test(vendor_id) || !UUID_RE.test(fabric_id)) {
+    return res.status(400).json({
+      error: "Invalid vendor_id or fabric_id format.",
     });
   }
 
@@ -91,9 +98,9 @@ export default async function handler(
     .single();
 
   if (error) {
+    console.error("[pages/api/orders] Insert failed:", error.message);
     return res.status(500).json({
       error: "Failed to create order.",
-      details: error.message,
     });
   }
 
