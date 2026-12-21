@@ -43,7 +43,7 @@ function VendorApplyForm() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
           <button
             type="button"
             onClick={() => setPartnerType('fabric_dealer')}

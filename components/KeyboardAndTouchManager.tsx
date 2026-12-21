@@ -252,13 +252,27 @@ export default function KeyboardAndTouchManager() {
     };
 
     let observer: MutationObserver | null = null;
-    const rafId = window.requestAnimationFrame(() => {
-      enhanceDom();
-      observer = new MutationObserver(() => enhanceDom());
-      observer.observe(document.body, { childList: true, subtree: true });
-    });
+    let debounceTimer: number | null = null;
+
+    const scheduleEnhance = (delay = 150) => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        enhanceDom();
+      }, delay);
+    };
+
+    // Delay initial DOM attribute enhancements so React SSR/Suspense hydration completes first
+    scheduleEnhance(300);
+    observer = new MutationObserver(() => scheduleEnhance(150));
+    observer.observe(document.body, { childList: true, subtree: true });
+
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
       observer?.disconnect();
     };
   }, [pathname]);

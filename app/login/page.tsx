@@ -85,7 +85,7 @@ function LoginForm() {
       const res = await loginWorkshopUserAction(email, password);
       if (!res.success) {
         setError(res.error || 'Invalid login credentials.');
-        setShowRegisterChoice(Boolean((res as any).unregistered));
+        setShowRegisterChoice(Boolean('unregistered' in res && res.unregistered));
         setLoading(false);
         return;
       }
@@ -168,7 +168,7 @@ function LoginForm() {
                   <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1.5">
                     1. Select Registration Type *
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setSelectedTrack('child_shop')}
